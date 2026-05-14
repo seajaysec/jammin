@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jammin' Patch Diagram</title>
+<script src="https://unpkg.com/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
+<script src="https://unpkg.com/dagre@0.8.5/dist/dagre.min.js"></script>
+<script src="https://unpkg.com/cytoscape-dagre@2.5.0/cytoscape-dagre.js"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg-elev: #181b22;
+    --bg-elev-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e8eaf0;
+    --text-dim: #9aa3b2;
+    --text-faint: #6c7383;
+    --accent: #ff7a59;
+    --zach: #6cb6ff;
+    --chris: #b48cff;
+    --shared: #65d99c;
+    --yellow: #f5c451;
+    --c-power: #f5c451;
+    --c-usb-midi: #6cb6ff;
+    --c-trs-midi: #4a8bcc;
+    --c-audio: #65d99c;
+    --c-usb-audio: #ff7ab6;
+    --c-headphones: #c08cff;
+    --c-speaker: #ff7a59;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--zach); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  h1 .accent { color: var(--accent); }
+  .subtitle { color: var(--text-dim); font-size: 13px; }
+  .nav-link {
+    font-size: 12px; margin-left: auto;
+    padding: 8px 14px; background: var(--bg-elev);
+    border: 1px solid var(--border); border-radius: 6px;
+    color: var(--accent); text-decoration: none; align-self: center;
+  }
+
+  .controls {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ctrl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .ctrl-row .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    min-width: 78px;
+  }
+  .toggle, .layout-btn {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .toggle .swatch { width: 10px; height: 10px; border-radius: 50%; }
+  .toggle.on {
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.2);
+  }
+  .toggle.off { opacity: 0.4; }
+  .layout-btn:hover { border-color: var(--accent); color: var(--text); }
+  .layout-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a0f0a;
+    font-weight: 600;
+  }
+  .label-mode-btn {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .label-mode-btn:hover { border-color: var(--accent-2); color: var(--text); }
+  .label-mode-btn.active {
+    background: var(--accent-2);
+    border-color: var(--accent-2);
+    color: #04253a;
+    font-weight: 600;
+  }
+  .rig-mode-btn {
+    cursor: pointer;
+    user-select: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .rig-mode-btn:hover { border-color: var(--chris); color: var(--text); }
+  .rig-mode-btn.active {
+    background: var(--chris);
+    border-color: var(--chris);
+    color: #1a0e2a;
+    font-weight: 600;
+  }
+  /* Node tooltip (shown on hover when in Minimal label mode) */
+  #node-tooltip {
+    position: fixed;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    pointer-events: none;
+    z-index: 1000;
+    display: none;
+    max-width: 380px;
+    white-space: pre-wrap;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.55;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+    font-family: -apple-system, "Segoe UI", sans-serif;
+  }
+  .preset {
+    cursor: pointer;
+    user-select: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-dim);
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .preset:hover { border-color: var(--accent); color: var(--text); }
+
+  .canvas-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  #cy { width: 100%; height: 1100px; background: var(--bg); }
+  .canvas-hint {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    font-size: 11px;
+    color: var(--text-faint);
+    background: rgba(0,0,0,0.4);
+    padding: 4px 8px;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  details.connection-table-wrap {
+    margin: 20px 0;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  details.connection-table-wrap summary {
+    cursor: pointer;
+    user-select: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .table-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0;
+    align-items: center;
+  }
+  .table-controls input[type="text"], .table-controls select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .table-controls input[type="text"] { min-width: 240px; }
+
+  .conn-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .conn-table th, .conn-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .conn-table th {
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .conn-table tr:last-child td { border-bottom: none; }
+  .conn-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .signal-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .signal-pill.power { background: rgba(245,196,81,0.15); color: var(--c-power); }
+  .signal-pill.usb-midi { background: rgba(108,182,255,0.15); color: var(--c-usb-midi); }
+  .signal-pill.trs-midi { background: rgba(74,139,204,0.15); color: var(--c-trs-midi); }
+  .signal-pill.audio { background: rgba(101,217,156,0.15); color: var(--c-audio); }
+  .signal-pill.usb-audio { background: rgba(255,122,182,0.15); color: var(--c-usb-audio); }
+  .signal-pill.headphones { background: rgba(192,140,255,0.15); color: var(--c-headphones); }
+  .signal-pill.speaker { background: rgba(255,122,89,0.15); color: var(--c-speaker); }
+  .owner-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .owner-pill.zach { background: rgba(108,182,255,0.15); color: var(--zach); }
+  .owner-pill.chris { background: rgba(180,140,255,0.15); color: var(--chris); }
+  .owner-pill.shared { background: rgba(101,217,156,0.15); color: var(--shared); }
+
+  /* Packing list checkboxes */
+  ul.packing-ul { list-style: none; padding-left: 0; margin: 4px 0 0 0; }
+  ul.packing-ul li { padding: 0; margin: 0; }
+  ul.packing-ul li.nested { padding-left: 28px; }
+  .pack-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+    user-select: none;
+  }
+  .pack-item:hover { background: rgba(255,255,255,0.025); }
+  .pack-item input[type="checkbox"] {
+    margin: 4px 0 0 0;
+    flex-shrink: 0;
+    width: 14px; height: 14px;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+  .pack-item .pack-text {
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.5;
+    flex: 1;
+  }
+  .pack-item input:checked ~ .pack-text {
+    text-decoration: line-through;
+    opacity: 0.45;
+  }
+  .pack-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0 16px 0;
+    padding: 10px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .pack-progress .label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pack-progress .bar {
+    flex: 1;
+    height: 8px;
+    background: var(--bg-elev-2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pack-progress .bar-fill {
+    height: 100%;
+    background: var(--green);
+    transition: width 0.2s ease;
+    width: 0%;
+  }
+  .pack-progress .count {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+  .pack-progress button {
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 5px 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pack-progress button:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .from-cell { color: var(--text); font-weight: 500; }
+  .cable-cell { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: var(--text-dim); }
+  .notes-cell { color: var(--text-dim); font-size: 12px; }
+
+  .info-panel {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .info-panel h2 {
+    margin: 0 0 8px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .info-panel p, .info-panel li {
+    color: var(--text-dim); font-size: 12.5px; line-height: 1.55;
+  }
+  .info-panel ul { padding-left: 22px; margin: 8px 0 0 0; }
+
+  footer {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 11px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>Jammin<span class="accent">'</span> Patch Diagram</h1>
+    <div class="subtitle">Layered graph view (Cytoscape + dagre auto-layout, with manual grid fallback). Layers toggle independently; multi-purpose cables render as parallel edges per signal type.</div>
+  </div>
+  <a class="nav-link" href="jam-rig.html">← rig overview</a>
+</header>
+
+<div class="controls">
+
+  <div class="ctrl-row">
+    <span class="label">Layers</span>
+    <span class="toggle on" data-layer="power"><span class="swatch" style="background: var(--c-power)"></span>Power</span>
+    <span class="toggle on" data-layer="usb-midi"><span class="swatch" style="background: var(--c-usb-midi)"></span>USB MIDI</span>
+    <span class="toggle on" data-layer="trs-midi"><span class="swatch" style="background: var(--c-trs-midi)"></span>TRS MIDI (alt)</span>
+    <span class="toggle on" data-layer="audio"><span class="swatch" style="background: var(--c-audio)"></span>Analog Audio</span>
+    <span class="toggle on" data-layer="usb-audio"><span class="swatch" style="background: var(--c-usb-audio)"></span>USB Audio</span>
+    <span class="toggle on" data-layer="headphones"><span class="swatch" style="background: var(--c-headphones)"></span>Headphones</span>
+    <span class="toggle on" data-layer="speaker"><span class="swatch" style="background: var(--c-speaker)"></span>Speakers</span>
+  </div>
+
+  <div class="ctrl-row">
+    <span class="label">Preset</span>
+    <span class="preset" data-preset="midi">MIDI only</span>
+    <span class="preset" data-preset="power">Power only</span>
+    <span class="preset" data-preset="audio">Audio chain</span>
+    <span class="preset" data-preset="output">Output stage</span>
+    <span class="preset" data-preset="zach">Zach's loop</span>
+    <span class="preset" data-preset="chris">Chris's loop</span>
+    <span class="preset" data-preset="all">All on</span>
+  </div>
+
+  <div class="ctrl-row">
+    <span class="label">Layout</span>
+    <span class="layout-btn active" data-layout="bands">Bands · Z ← L6 → C</span>
+    <span class="layout-btn" data-layout="dagre-tb">Auto · top-down</span>
+    <span class="layout-btn" data-layout="dagre-lr">Auto · left-right</span>
+    <span class="layout-btn" data-layout="cose">Auto · force</span>
+    <span class="layout-btn" data-layout="preset">Manual grid</span>
+    <span class="preset" id="refit">Refit</span>
+  </div>
+
+  <div class="ctrl-row">
+    <span class="label">Labels</span>
+    <span class="label-mode-btn active" data-mode="detailed">Detailed</span>
+    <span class="label-mode-btn" data-mode="minimal">Minimal · hover for details</span>
+  </div>
+
+  <div class="ctrl-row">
+    <span class="label">Rig mode</span>
+    <span class="rig-mode-btn active" data-mode-rig="two-loopers">2 Loopers · both shieldXLs</span>
+    <span class="rig-mode-btn" data-mode-rig="one-looper">1 Looper · Zach's only, shXLC = synth/FX</span>
+    <span class="rig-mode-btn" data-mode-rig="no-loopers">0 Loopers · Loopy Pro in AUM, both shXLs = synth/FX</span>
+  </div>
+
+</div>
+
+<div class="canvas-wrap">
+  <div id="cy"></div>
+  <div class="canvas-hint">scroll to zoom · drag to pan · drag nodes to reposition</div>
+</div>
+
+<div id="node-tooltip"></div>
+
+<div class="info-panel">
+  <h2>How to use</h2>
+  <p>Each box is one device. Each line is one cable function (a USB-C cable carrying power + MIDI is drawn as two parallel edges, one per layer, so each layer toggles independently). Border color: blue = Zach, purple = Chris, green = shared. Try the presets, hit "Refit" to re-run auto-layout, or drag nodes manually if needed.</p>
+</div>
+
+<div class="info-panel" style="border-left: 3px solid var(--accent);">
+  <h2>Setup guide · the precise version</h2>
+  <p>Every connection below specifies the exact jack at both ends, the exact cable needed, and any button or menu setting required on the device. Follow in the order shown.</p>
+
+  <div style="margin: 12px 0 18px 0; padding: 14px 16px; background: rgba(245,196,81,0.08); border-left: 4px solid var(--yellow); border-radius: 6px;">
+    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--yellow); font-weight: 600; margin-bottom: 6px;">⚠ Script modification needed (verify before jam)</div>
+    <p style="color: var(--text); font-size: 13px; line-height: 1.6; margin: 0 0 8px 0;">
+      The "online ↔ offline" toggle on each shieldXL is a <strong>script-level input monitor mute</strong>: when the player goes offline, the looper continues playing recorded loops to L6 (room mix) but their live input no longer passes through to the shieldXL's output. They still hear their own playing via Moukey/Bestie HP path.
+    </p>
+    <p style="color: var(--text-dim); font-size: 12.5px; margin: 0 0 8px 0;">
+      Most looper scripts (cheat codes 3, oooooo, mlr, etc.) have a per-track or global <em>input monitor level</em> parameter that does this. <strong>Before the jam:</strong>
+    </p>
+    <ul style="margin: 0; color: var(--text-dim); font-size: 12.5px;">
+      <li>Confirm the chosen looper script has an "input monitor" or "level_input" parameter that can be set to 0 without stopping loop playback.</li>
+      <li>If yes, no script changes needed. Map it to an encoder or key for fast toggling.</li>
+      <li>If no, add a minimal mod: a single param (toggle or 0-1 fader) that mutes the dry input path while keeping the loop output bus alive. Two lines of Lua in most cases.</li>
+      <li>Same param needed on both Zach's and Chris's shieldXLs — they can run the same script + config.</li>
+    </ul>
+  </div>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 1 · Power up sequence</h3>
+  <ol>
+    <li><strong>12V wall brick</strong> into the powered USB-C hub.</li>
+    <li>Powered USB-C hub <strong>USB-C upstream</strong> to <strong>iPad Pro M5 USB-C</strong>.</li>
+    <li>Six USB-C cables from hub downstream ports to: <strong>L6</strong>, <strong>RK-006</strong>, <strong>2host Z (iPad-side endpoint)</strong>, <strong>2host C (iPad-side endpoint)</strong>, <strong>M8</strong>, <strong>OXI One MKII</strong>. Any port assignment is fine; track which port goes to which device for later AUM MIDI naming.</li>
+    <li>Two separate USB-C 5V wall chargers + cables to power <strong>shieldXL Z</strong> and <strong>shieldXL C</strong> (they're Raspberry Pis, do NOT power from the hub).</li>
+    <li>Wall power to <strong>speakers</strong>.</li>
+    <li>Moukey: <strong>5V via USB</strong> (confirmed). Use any USB-A 5V wall charger.</li>
+    <li>Bestie: USB-C power or AA batteries.</li>
+    <li>Tenori-on: internal battery.</li>
+    <li>OP-XY, OP-1, Launchkey, Move, S-1: powered via their respective shieldXL USB-A host port (single cable handles power + MIDI per device).</li>
+  </ol>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 2 · shieldXL configuration (one-time, per unit)</h3>
+  <ol>
+    <li>Connect shieldXL to Wi-Fi (SYSTEM &gt; SETTINGS &gt; WIFI). Needed for Ableton Link and the maiden editor.</li>
+    <li>Open maiden in a browser, paste in the REPL: <code>;install https://github.com/nattog/passthrough</code></li>
+    <li>Restart norns: SYSTEM &gt; RESTART.</li>
+    <li>SYSTEM &gt; MODS &gt; passthrough &gt; enable (E3 until + symbol shows).</li>
+    <li>Restart norns again.</li>
+    <li>SYSTEM &gt; PARAMETERS &gt; CLOCK &gt; source = <strong>link</strong>.</li>
+    <li>SYSTEM &gt; DEVICES &gt; MIDI &gt; (passthrough section) &gt; for each USB-A hosted device: target = "all" (or specific), Clock out = ON.</li>
+    <li>Load the looper script of choice (cheat codes 3 / oooooo / mlr) and audio in/out levels.</li>
+  </ol>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 3 · USB-A hosting (per shieldXL)</h3>
+  <ul>
+    <li><strong>Zach's shieldXL (Pi USB-A x4):</strong>
+      <ul>
+        <li>USB-A 1 → <strong>OP-XY</strong> (cable: USB-A male ↔ USB-C male)</li>
+        <li>USB-A 2 → <strong>OP-1 (original)</strong> (cable: USB-A male ↔ micro-USB male)</li>
+        <li>USB-A 3 → <strong>Launchkey 37</strong> (cable: USB-A male ↔ USB-C male)</li>
+        <li>USB-A 4 → <strong>2host Z (norns-side endpoint)</strong> (cable: USB-A male ↔ USB-C male)</li>
+      </ul>
+      All 4 USB-A ports used. Passthrough mod routes MIDI from any of the three instruments to the 2host endpoint and onward to AUM.
+    </li>
+    <li><strong>Chris's shieldXL (Pi USB-A x4):</strong>
+      <ul>
+        <li>USB-A 1 → <strong>Ableton Move</strong> (cable: USB-A male ↔ USB-C male)</li>
+        <li>USB-A 2 → <strong>Roland S-1</strong> (cable: USB-A male ↔ USB-C male)</li>
+        <li>USB-A 3 → <strong>2host C (norns-side endpoint)</strong> (cable: USB-A male ↔ USB-C male)</li>
+        <li>USB-A 4 → spare (could host an additional controller later)</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 4 · iPad / AUM setup</h3>
+  <ol>
+    <li>In AUM, set the audio interface to <strong>Zoom L6 (multichannel)</strong>. AUM will see L6 as input (channels 1-6 + master) and output (USB 1/2 to L6 INPUT 5).</li>
+    <li>Tempo / clock: AUM is clock master. Enable Ableton Link (AUM tab &gt; Settings &gt; Ableton Link ON). Send MIDI clock to all USB MIDI ports you want clocked.</li>
+    <li>MIDI routing matrix: wire sources (Launchkey, hardware sequencers) to AUv3 instruments and back out to hardware as needed.</li>
+    <li>Save the session.</li>
+  </ol>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 5 · L6 channel settings (in front of you on the L6)</h3>
+  <ul>
+    <li><strong>INPUT 1, INPUT 2:</strong> unused. Phantom power button OFF (no condenser mics).</li>
+    <li><strong>INPUT 3 (Zach's shieldXL stereo out):</strong> MONO×2 button OFF (so it's stereo). Plug shieldXL Z left into L jack, right into R jack — two 1/4 TS-to-TS cables.</li>
+    <li><strong>INPUT 4 (Chris's shieldXL stereo out):</strong> MONO×2 button OFF. Plug shieldXL C left into L jack, right into R jack — two 1/4 TS-to-TS cables.</li>
+    <li><strong>INPUT 5 (AUM USB return):</strong> Press the <strong>USB 1/2</strong> button so it lights. This disables the physical INPUT 5 L/R jacks and routes USB 1/2 from the iPad into ch5 as stereo.</li>
+    <li><strong>INPUT 6:</strong> USB 3/4 button OFF. Physical INPUT 6 free as a spare stereo input.</li>
+    <li>EQ, panning, levels: per channel, set in performance.</li>
+    <li>MASTER compressor (COMP): off initially, enable if main bus needs glue.</li>
+  </ul>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 6 · Moukey settings (Zach's submixer)</h3>
+  <ul>
+    <li><strong>Ch1 (Tenori-on):</strong> mono/stereo switch = STEREO. Cable in: 1/8 stereo TRS → 1/4 stereo TRS (one cable).</li>
+    <li><strong>Ch2 (OP-1):</strong> STEREO. Cable: 1/8 stereo TRS → 1/4 stereo TRS.</li>
+    <li><strong>Ch3 (OP-XY):</strong> STEREO. Cable: 1/8 stereo TRS → 1/4 stereo TRS.</li>
+    <li><strong>Ch4-6:</strong> unused. Levels at zero.</li>
+    <li><strong>OUTPUT (the key bit):</strong> Moukey's single 1/4 TRS stereo output → a <strong>1/4 TRS Y-splitter (1 male → 2 female)</strong>.
+      <ul>
+        <li><strong>Y-splitter branch 1 → shieldXL Z:</strong> 1/4 TRS-to-2x 1/4 TS Y-cable (stereo split to L and R), into shieldXL Z's two audio input jacks. This is the always-on looper path.</li>
+        <li><strong>Y-splitter branch 2 → Zach's HP jack:</strong> 1/4 TRS extension (with 1/4-to-1/8 adapter if Zach's HP is 1/8). This is the offline-mode HP path — leave it plugged in always. Zach hears his own submix here regardless of online/offline state.</li>
+      </ul>
+    </li>
+    <li>Master OUTPUT knob: start at noon, calibrate to taste. This sets level for both the looper feed AND Zach's HP simultaneously, so balance accordingly.</li>
+  </ul>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 7 · Bestie settings (Chris's submixer)</h3>
+  <ul>
+    <li><strong>Ch1:</strong> unused (free / mute).</li>
+    <li><strong>Ch2 (M8):</strong> 1/8 TRS stereo cable from M8 line out to Bestie ch2. Stereo input.</li>
+    <li><strong>Ch3:</strong> LEAVE OPEN (no cable). Bestie auto-engages this as a feedback channel when nothing is plugged in — useful for dub experiments. Level at zero unless you want feedback.</li>
+    <li><strong>Ch4 (Move):</strong> 1/8 TRS stereo cable from Move headphone/line out to Bestie ch4. Stereo input.</li>
+    <li><strong>Ch5 (S-1):</strong> 1/8 TRS stereo cable from S-1 MIX OUT to Bestie ch5. Set ch5 mono/stereo switch = STEREO.</li>
+    <li><strong>Main out:</strong> 1/8 stereo TRS → Y-cable to 2x 1/4 TS-male, into shieldXL C's L and R inputs.</li>
+    <li><strong>Headphone out:</strong> dedicated 1/8 stereo TRS jack with its own volume. Use for Chris's offline-mode monitoring.</li>
+    <li>Master distortion / boost: off initially.</li>
+  </ul>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 8 · Speakers + headphones</h3>
+  <ul>
+    <li><strong>Speakers (RCA stereo):</strong> L6 MASTER L (1/4 TRS) → RCA L, L6 MASTER R (1/4 TRS) → RCA R. Cable: pair of 1/4 TS-male → RCA-male cables, or one stereo dual cable.</li>
+    <li><strong>Each player has TWO headphone input options</strong> and toggles between them by physically moving their HP plug:
+      <ul>
+        <li><strong>Live (full room mix):</strong> plug into L6 MONITOR jack via a 1/4 TRS Y-splitter (1M → 2F) so both players share L6's single MONITOR jack. Players hear the entire room mix including everyone's loops and AUM.</li>
+        <li><strong>Offline (own submix only):</strong> plug into the dedicated submix HP point:
+          <ul>
+            <li>Zach: into the spare branch of the Y-splitter at Moukey's output (already wired and waiting — see Step 6).</li>
+            <li>Chris: into Bestie's HP output jack (dedicated stereo HP amp with own volume and pre/post mute switch).</li>
+          </ul>
+        </li>
+      </ul>
+    </li>
+    <li>The actual online/offline behavior on the room mix is handled by the <strong>shieldXL script's input-monitor param</strong> (see the script-modification callout at the top of this guide). Moving the HP plug just changes what the player is monitoring; muting the input monitor on the shieldXL is what stops the room from hearing their new live playing.</li>
+  </ul>
+
+  <h3 style="margin-top: 16px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;">Step 9 · Verification (after everything is wired)</h3>
+  <ol>
+    <li>Tap a key on the Launchkey: should appear in AUM's MIDI monitor on the iPad (proves Passthrough + 2host + USB hub all working).</li>
+    <li>Play AUM transport: shieldXL Z and C clocks should be ticking. Move's playhead should follow Link. M8 and OXI should follow MIDI clock.</li>
+    <li>Tap a note on each hardware instrument: it should hit the L6 channel meter (proves audio chain).</li>
+    <li>Load AUM with anything (an AUv3 synth, play a note): AUM master should appear on L6 INPUT 5 with USB 1/2 lit.</li>
+    <li>L6 MASTER fader up: speakers should produce the room mix.</li>
+    <li>Headphone plug into L6 MONITOR via Y-splitter: both players should hear the room mix.</li>
+    <li>Each shieldXL: load looper script, test record/play to confirm audio in/out is working.</li>
+  </ol>
+</div>
+
+<details class="connection-table-wrap" open>
+  <summary>Connection table (every cable, sortable / searchable)</summary>
+  <div class="table-controls">
+    <input type="text" id="conn-search" placeholder="Search devices, cables, notes..."/>
+    <select id="conn-filter">
+      <option value="">All signal types</option>
+      <option value="power">Power</option>
+      <option value="usb-midi">USB MIDI</option>
+      <option value="trs-midi">TRS MIDI (alt)</option>
+      <option value="audio">Analog Audio</option>
+      <option value="usb-audio">USB Audio</option>
+      <option value="headphones">Headphones</option>
+      <option value="speaker">Speakers</option>
+    </select>
+    <select id="conn-owner-filter">
+      <option value="">All gear</option>
+      <option value="zach">Zach's gear</option>
+      <option value="chris">Chris's gear</option>
+      <option value="shared">Shared</option>
+    </select>
+    <select id="conn-from-filter">
+      <option value="">From any</option>
+    </select>
+    <select id="conn-to-filter">
+      <option value="">To any</option>
+    </select>
+    <span id="conn-count" style="color: var(--text-faint); font-size: 12px; margin-left: auto;"></span>
+  </div>
+  <table class="conn-table" id="conn-table">
+    <thead>
+      <tr>
+        <th data-sort="signal">Signal</th>
+        <th data-sort="owner">Whose</th>
+        <th data-sort="from">From</th>
+        <th data-sort="to">To</th>
+        <th data-sort="cable">Cable / port</th>
+        <th data-sort="notes">Notes</th>
+      </tr>
+    </thead>
+    <tbody id="conn-tbody"></tbody>
+  </table>
+</details>
+
+<div class="info-panel" style="border-left: 3px solid var(--accent);">
+  <h2>Packing list · the physical bring-everything checklist</h2>
+  <p style="margin-bottom: 14px;">Everything you have to put in a bag and bring to the jam location. Tick each item as you pack it. State persists in your browser (localStorage) so closing the page won't lose progress.</p>
+
+  <div class="pack-progress">
+    <span class="label">Packed</span>
+    <div class="bar"><div class="bar-fill" id="pack-bar"></div></div>
+    <span class="count" id="pack-count">0 / 0</span>
+    <button id="pack-clear" title="Uncheck everything">Reset all</button>
+  </div>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">⚡ Power</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-hub"/><span class="pack-text"><strong>Powered USB-C hub</strong> (6 USB-C ports, the one with 12V wall power) ×1</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-hub-brick"/><span class="pack-text"><strong>12V power brick</strong> for the hub ×1 — usually included with the hub</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-shxl-chargers"/><span class="pack-text"><strong>USB-C 5V wall chargers</strong> ×2 (one each for shieldXL Z and shieldXL C) — phone chargers work; need 5V/2A or more</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-ipad-charger"/><span class="pack-text"><strong>iPad USB-C wall charger</strong> ×1 — keep iPad plugged in during the jam (USB-C PD recommended)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-moukey-charger"/><span class="pack-text"><strong>USB-A 5V wall charger</strong> ×1 for Moukey (confirmed: 5V via USB)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-bestie-charger"/><span class="pack-text"><strong>USB-C charger or AA batteries</strong> ×1 for Bestie</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-speakers"/><span class="pack-text"><strong>AC power for speakers</strong> ×1 — depends on speaker model</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="pwr-strip"/><span class="pack-text"><strong>Power strip / extension cord</strong> with at least 6 AC outlets — covers hub brick, 2x shieldXL chargers, iPad charger, Moukey, Bestie, speakers, plus spare outlets</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🔌 USB cables — to the hub</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="usb-hub-down"/><span class="pack-text"><strong>USB-C ↔ USB-C</strong> ×6 — hub downstream ports → L6, RK-006, 2host Z (iPad-side), 2host C (iPad-side), M8, OXI MKII</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="usb-hub-up"/><span class="pack-text"><strong>USB-C ↔ USB-C</strong> ×1 — hub upstream → iPad</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🔌 USB cables — shieldXL USB-A hosting</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="usb-a-c"/><span class="pack-text"><strong>USB-A ↔ USB-C</strong> ×5 — Zach's shieldXL hosts OP-XY, Launchkey 37, 2host Z (norns-side). Chris's shieldXL hosts Move, S-1, 2host C (norns-side)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="usb-a-micro"/><span class="pack-text"><strong>USB-A ↔ micro-USB</strong> ×1 — for OP-1 (the only micro-USB device)</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🎙 Audio cables — Zach's submix chain</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-z-in"/><span class="pack-text"><strong>1/8 TRS ↔ 1/4 TRS</strong> ×3 — Tenori-on / OP-1 / OP-XY stereo outs into Moukey ch1, ch2, ch3</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-z-yspl"/><span class="pack-text"><strong>1/4 TRS Y-splitter (1 male → 2 female)</strong> ×1 — at Moukey output (branch to shieldXL Z, branch reserved for Zach's HP)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-z-ycable"/><span class="pack-text"><strong>1/4 TRS stereo → 2x 1/4 TS Y-cable</strong> ×1 — Moukey Y-splitter branch 1 → shieldXL Z L and R audio inputs</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-z-out"/><span class="pack-text"><strong>1/4 TS-TS</strong> ×2 — shieldXL Z L and R audio outs → L6 INPUT 3 L and R</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🎙 Audio cables — Chris's submix chain</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-c-in"/><span class="pack-text"><strong>1/8 TRS ↔ 1/8 TRS</strong> ×3 — M8 / Move / S-1 stereo outs into Bestie ch2, ch4, ch5</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-c-ycable"/><span class="pack-text"><strong>1/8 TRS stereo → 2x 1/4 TS Y-cable</strong> ×1 — Bestie main out → shieldXL C L and R audio inputs</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="aud-c-out"/><span class="pack-text"><strong>1/4 TS-TS</strong> ×2 — shieldXL C L and R audio outs → L6 INPUT 4 L and R</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🎧 Headphone cables</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="hp-yspl"/><span class="pack-text"><strong>1/4 TRS Y-splitter (1 male → 2 female)</strong> ×1 — at L6 MONITOR jack, shared between Zach's and Chris's HP in live mode</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="hp-adapters"/><span class="pack-text"><strong>1/4 ↔ 1/8 TRS adapters</strong> ×2 (one per player) — only if your headphones use 1/8 TRS plugs (most do)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="hp-cans"/><span class="pack-text"><strong>2x headphones</strong> — Zach's and Chris's</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🔊 Speaker cables</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="spk-cable"/><span class="pack-text"><strong>1/4 TS or TRS ↔ RCA</strong> ×2 (or 1 dual cable) — L6 MASTER L → speaker RCA L, L6 MASTER R → speaker RCA R. <span style="color: var(--yellow);">Not yet confirmed in inventory.</span></span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🎛 MIDI cables (alternate plane / backup)</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="midi-trs"/><span class="pack-text"><strong>1/8 TRS-A MIDI cables</strong> ×6-8 — only used if any device joins the RK-006 alternate MIDI plane during the jam</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="midi-din"/><span class="pack-text"><strong>5-pin DIN → 1/8 TRS-A MIDI adapter</strong> ×1 (OXI MKII ships one in the box) — only if Launchkey is on the TRS plane instead of USB-A hosted</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">💾 Storage / scratch</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="sd-card"/><span class="pack-text"><strong>microSD card</strong> ×1 — installed in L6 for multitrack recording / jam backup</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="sd-reader"/><span class="pack-text"><strong>microSD reader</strong> ×1 (optional) — for post-jam transfer to laptop</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">🤚 The little things you'll forget</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="misc-adapters"/><span class="pack-text">USB-C to USB-A adapters (a couple, for emergency)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="misc-aa"/><span class="pack-text">Spare AA batteries (Bestie, Tenori-on, Move all use them)</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="misc-velcro"/><span class="pack-text">Velcro ties / cable wraps</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="misc-marker"/><span class="pack-text">Marker or label maker for tagging cables</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="misc-flashlight"/><span class="pack-text">A small flashlight (jam venues are often dark)</span></label></li>
+  </ul>
+
+  <h3 style="color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 16px;">⚠ Items still to acquire (not yet in inventory)</h3>
+  <ul class="packing-ul">
+    <li><label class="pack-item"><input type="checkbox" data-pack="acquire-rca"/><span class="pack-text" style="color: var(--yellow);">1/4 TS or TRS to RCA speaker cables</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="acquire-yspl-quarter"/><span class="pack-text" style="color: var(--yellow);">1/4 TRS Y-splitters ×2</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="acquire-quarter-ycable"/><span class="pack-text" style="color: var(--yellow);">1/4 TRS stereo → 2x 1/4 TS Y-cable ×1 for Moukey → shieldXL Z</span></label></li>
+    <li><label class="pack-item"><input type="checkbox" data-pack="acquire-eighth-ycable"/><span class="pack-text" style="color: var(--yellow);">1/8 TRS stereo → 2x 1/4 TS Y-cable ×1 for Bestie → shieldXL C</span></label></li>
+  </ul>
+</div>
+
+<footer>
+  Patch diagram source: <code>jam-rig-patch.html</code> · companion to <code>jam-rig.xml</code> and <code>jam-rig.html</code>.
+</footer>
+
+</div>
+
+<script>
+// =====================================================================
+// Wait for libs (Cytoscape + dagre)
+// =====================================================================
+cytoscape.use(window.cytoscapeDagre);
+
+// =====================================================================
+// Top-level state (referenced by many helpers — declared early)
+// =====================================================================
+let labelMode = "detailed";
+let rigMode = "two-loopers";
+
+// =====================================================================
+// NODE DATA
+// =====================================================================
+const NODES = [
+  // ============== SHARED / CENTRAL ==============
+  { id: "wall",  owner: "shared", col: 4, row: 0,
+    label: "12V wall brick\n━━━━━━━━━━━━━━\nDC barrel out → Hub" },
+
+  { id: "ac",    owner: "shared", col: 6, row: 0,
+    label: "AC mains (wall outlets)\n━━━━━━━━━━━━━━\n→ Hub 12V brick\n→ shieldXL Z charger (5V USB-C)\n→ shieldXL C charger (5V USB-C)\n→ Moukey charger (5V USB-A)\n→ Bestie charger (5V USB-C, opt.)\n→ iPad charger (USB-C PD)\n→ Speakers (mains)" },
+
+  { id: "hub",   owner: "shared", col: 5, row: 1,
+    label: "Powered USB-C hub · 12V wall\n━━━━━━━━━━━━━━━━\n↑ upstream → iPad (USB-C; MIDI + audio)\n1 → Zoom L6 (USB-C: MIDI + audio + power)\n2 → RK-006 (USB-C: MIDI + power)\n3 → 2host Z (USB-C: MIDI bridge + power)\n4 → 2host C (USB-C: MIDI bridge + power)\n5 → M8 (USB-C: MIDI + power)\n6 → OXI MKII (USB-C: MIDI + power)\n━━━━━━━━━━━━━━━━\nAll 6 downstream ports used. No spares." },
+
+  { id: "ipad",  owner: "shared", col: 7, row: 1,
+    label: "iPad Pro M5 · running AUM\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub (single upstream)\n  carries USB MIDI + USB audio (via L6)\nWi-Fi 7: Ableton Link\nAC charger: keep plugged in during jam\n━━━━━━━━━━━━━━━━\nRoles: clock master · MIDI matrix\nAUv3 instrument + FX rack\nUSB audio bus ↔ L6 (only USB audio path)",
+    labelMode3: "iPad Pro M5 · running AUM + Loopy Pro AUv3\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub (single upstream)\n  carries USB MIDI + USB audio (via L6)\nWi-Fi 7: Ableton Link\nAC charger: keep plugged in during jam\n━━━━━━━━━━━━━━━━\nRoles: clock master · MIDI matrix\nAUv3 instrument + FX rack\nUSB audio bus ↔ L6 (only USB audio path)\nLoopy Pro AUv3 = the looper (replaces shXLs):\n  • beat-quantized audio looping\n  • clip launching, count-in/out, sync\n  • lives as AUv3 channel(s) in AUM\n  • record sources: L6 USB return channels" },
+
+  { id: "rk006", owner: "shared", col: 5, row: 4,
+    label: "RK-006 · alternate MIDI plane\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub p2 (MIDI to AUM + power)\nTRS MIDI IN (2): IN_1, IN_2 — idle\nTRS MIDI OUT (10): OUT_1..OUT_10 — idle\n━━━━━━━━━━━━━━━━\nDefault state: powered, no TRS cables\nUnique capabilities (deploy if needed):\n  • DINSync / clock pulse generation\n  • Per-port clock division + swing\n  • DIN-to-TRS bridge for Launchkey" },
+
+  { id: "l6",    owner: "shared", col: 5, row: 6,
+    label: "Zoom LiveTrak L6 · final room mixer\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub p1 (MIDI + audio + power)\n  USB audio: ↔ iPad multichannel\nINPUT 1, 2 (XLR/TRS mono): free\nINPUT 3 L+R (TS, MONO×2 OFF):\n  ← shieldXL Z out · Zach's loops · 2x TS\nINPUT 4 L+R (TS, MONO×2 OFF):\n  ← shieldXL C out · Chris's loops · 2x TS\nINPUT 5 (USB 1/2 button ON):\n  ← AUM USB stereo return\nINPUT 6: free (USB 3/4 OFF, physical avail)\nMASTER L + R (2x 1/4 TRS):\n  → Speakers (1/4→RCA pair)\nMONITOR (1/4 TRS stereo):\n  → Y-splitter → both players' HP (live)\nMIDI TRS in/out: idle (alt plane)\nAUX SEND 1, 2: unused\nmicroSD: jam recording",
+    labelMode2: "Zoom LiveTrak L6 · final room mixer\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub p1 (MIDI + audio + power)\n  USB audio: ↔ iPad multichannel\nINPUT 1, 2 (XLR/TRS mono): free\nINPUT 3 L+R (TS, MONO×2 OFF):\n  ← shieldXL Z out · Zach's loops · 2x TS\nINPUT 4 L+R (TS, MONO×2 OFF):\n  ← Bestie main · Chris's full submix\n     (includes shXLC synth/FX) · 2x TS\nINPUT 5 (USB 1/2 button ON):\n  ← AUM USB stereo return\nINPUT 6: free (USB 3/4 OFF, physical avail)\nMASTER L + R (2x 1/4 TRS):\n  → Speakers (1/4→RCA pair)\nMONITOR (1/4 TRS stereo):\n  → Y-splitter → both players' HP (live)\nMIDI TRS in/out: idle (alt plane)\nAUX SEND 1, 2: unused\nmicroSD: jam recording",
+    labelMode3: "Zoom LiveTrak L6 · final room mixer\n━━━━━━━━━━━━━━━━\nUSB-C: → Hub p1 (MIDI + audio + power)\n  USB audio: ↔ iPad multichannel\n  AUM USB return includes Loopy Pro loops\nINPUT 1, 2 (XLR/TRS mono): free\nINPUT 3 L+R (TS, MONO×2 OFF):\n  ← Moukey main · Zach's full submix\n     (includes shXLZ synth/FX) · 2x TS\nINPUT 4 L+R (TS, MONO×2 OFF):\n  ← Bestie main · Chris's full submix\n     (includes shXLC synth/FX) · 2x TS\nINPUT 5 (USB 1/2 button ON):\n  ← AUM (Loopy Pro loops + AUv3 mix)\nINPUT 6: free (USB 3/4 OFF, physical avail)\nMASTER L + R (2x 1/4 TRS):\n  → Speakers (1/4→RCA pair)\nMONITOR (1/4 TRS stereo):\n  → Y-splitter → both players' HP (only HP source)\nMIDI TRS in/out: idle (alt plane)\nAUX SEND 1, 2: unused\nmicroSD: jam recording" },
+
+  { id: "speakers", owner: "shared", col: 5, row: 8,
+    label: "Stereo speakers\n━━━━━━━━━━━━━━\nRCA L ← L6 MASTER L (1/4→RCA cable)\nRCA R ← L6 MASTER R (1/4→RCA cable)\nAC mains power" },
+
+  // ============== ZACH'S BAND ==============
+  { id: "tenori", owner: "zach", col: 1, row: 4,
+    label: "Yamaha TENORI-ON\n━━━━━━━━━━━━━━\n1/8 stereo HP/line out:\n  → Moukey ch1 (1/8 TRS → 1/4 TRS)\nBattery powered\n(mini-DIN MIDI breakout: unused)" },
+
+  { id: "op1", owner: "zach", col: 1, row: 5,
+    label: "OP-1 (original)\n━━━━━━━━━━━━━━\n1/8 stereo line out:\n  → Moukey ch2 (1/8 TRS → 1/4 TRS)\nmicro-USB:\n  → shieldXL Z USB-A 2\n  (MIDI + power via USB-A ↔ μUSB cable)\n(line in, FM, mic, speaker: idle)" },
+
+  { id: "opxy", owner: "zach", col: 1, row: 6,
+    label: "Teenage Engineering OP-XY\n━━━━━━━━━━━━━━\n1/8 stereo line out:\n  → Moukey ch3 (1/8 TRS → 1/4 TRS)\nUSB-C:\n  → shieldXL Z USB-A 1 (MIDI + power)\n1/8 TRS MIDI in/out: idle (alt plane)\n1/8 multi-out (MIDI/CV/Sync/audio): unused" },
+
+  { id: "lk", owner: "zach", col: 1, row: 7,
+    label: "Novation Launchkey 37 MK4\n━━━━━━━━━━━━━━\nUSB-C:\n  → shieldXL Z USB-A 3 (MIDI + bus power)\nDIN-5 MIDI out: idle\n  (alt: DIN→TRS adapter into RK-006 IN_1)\n1/4 sustain pedal jack: optional" },
+
+  { id: "moukey", owner: "zach", col: 2, row: 5,
+    label: "Moukey MAMX2 · Zach's submixer\n━━━━━━━━━━━━━━━━\nINPUTS (6x 1/4 TRS, mono/stereo per ch):\n  Ch1 (STEREO): ← Tenori-on\n  Ch2 (STEREO): ← OP-1\n  Ch3 (STEREO): ← OP-XY\n  Ch4, 5, 6: free\nOUTPUT (1x 1/4 TRS stereo):\n  → 1/4 TRS Y-splitter (1M → 2F)\n     • branch 1 → shieldXL Z audio in\n        (via stereo-to-2xTS Y-cable)\n     • branch 2 → Zach's HP (offline)\nUSB-A: 5V power in",
+    labelMode3: "Moukey MAMX2 · Zach's submixer\n━━━━━━━━━━━━━━━━\nINPUTS (6x 1/4 TRS, mono/stereo per ch):\n  Ch1 (STEREO): ← Tenori-on\n  Ch2 (STEREO): ← OP-1\n  Ch3 (STEREO): ← OP-XY\n  Ch4 (STEREO): ← shieldXL Z synth/FX\n     (via 2xTS-to-1/4-stereo Y-cable)\n  Ch5, 6: free\nOUTPUT (1x 1/4 TRS stereo):\n  → L6 INPUT 3 L+R\n     (via 1/4-stereo-to-2xTS Y-cable)\nUSB-A: 5V power in\n(no Y-splitter / no Zach HP offline path —\n looping handled by Loopy Pro AUv3 in AUM)" },
+
+  { id: "2hZ", owner: "zach", col: 4, row: 2,
+    label: "2host Z · USB MIDI bridge\n━━━━━━━━━━━━━━━━\nEnd A (USB-C): → Hub p3 (iPad-host side)\nEnd B (USB-C): → shieldXL Z USB-A 4 (norns-host side)\n━━━━━━━━━━━━━━━━\nBridges USB MIDI bidirectionally between\nthe two hosts. Bus-powered." },
+
+  { id: "shXLZ", owner: "zach", col: 3, row: 3,
+    label: "shieldXL Z · Zach's looper + master bus\n━━━━━━━━━━━━━━━━━━━━\nUSB-C power: ← AC wall (5V charger, NOT hub)\nAudio IN L+R (2x 1/4 TS line):\n  ← Moukey Y-splitter branch 1\n     (via stereo-to-2xTS Y-cable)\nAudio OUT L+R (2x 1/4 TS line):\n  → L6 INPUT 3 L+R (2x TS-TS cables)\nPi USB-A (host x4, Passthrough mod):\n  USB-A 1: OP-XY\n  USB-A 2: OP-1 (via USB-A↔μUSB cable)\n  USB-A 3: Launchkey 37\n  USB-A 4: 2host Z norns-side\nTRS MIDI in/out: idle (alt plane)\nWi-Fi: Ableton Link clock follower\nScript: looper (CC3 / oooooo / mlr)",
+    labelMode3: "shieldXL Z · Zach's synth / FX voice\n━━━━━━━━━━━━━━━━━━━━\nUSB-C power: ← AC wall (5V charger, NOT hub)\nAudio IN L+R: idle (or use for FX sidechain)\nAudio OUT L+R (2x 1/4 TS line):\n  → Moukey ch4 (via 2xTS-to-1/4-stereo Y-cable)\nPi USB-A (host x4, Passthrough mod):\n  USB-A 1: OP-XY\n  USB-A 2: OP-1 (via USB-A↔μUSB cable)\n  USB-A 3: Launchkey 37\n  USB-A 4: 2host Z norns-side\nTRS MIDI in/out: idle (alt plane)\nWi-Fi: Ableton Link clock follower\nScript: anything (synth, FX, sample player)\nLooping handled by Loopy Pro AUv3 in AUM" },
+
+  { id: "hpZ", owner: "zach", col: 3, row: 8,
+    label: "Zach's headphones\n━━━━━━━━━━━━━━\nLive mode plug-in:\n  ← L6 MONITOR via Y-splitter (full mix)\nOffline mode plug-in:\n  ← Moukey Y-splitter branch 2 (line-level)\n(physically move plug to switch modes)\n+ 1/4-to-1/8 adapter if HP plug is 1/8",
+    labelMode3: "Zach's headphones\n━━━━━━━━━━━━━━\nOnly source (no offline mode in Mode 3):\n  ← L6 MONITOR via Y-splitter (full mix)\n+ 1/4-to-1/8 adapter if HP plug is 1/8" },
+
+  // ============== CHRIS'S BAND ==============
+  { id: "m8", owner: "chris", col: 9, row: 4,
+    label: "Dirtywave M8 Model:02\n━━━━━━━━━━━━━━\nUSB-C: → Hub p5 (MIDI + power)\n1/8 stereo out:\n  → Bestie ch2 (1/8 TRS-TRS)\n1/8 TRS MIDI in/out: idle (alt plane)\nMultichannel USB audio: not used\n  (L6 is only USB audio path)\nBuilt-in mic, 1/8 line in: idle" },
+
+  { id: "move", owner: "chris", col: 9, row: 6,
+    label: "Ableton Move\n━━━━━━━━━━━━━━\nUSB-C: → shieldXL C USB-A 1 (MIDI + power)\n1/8 stereo line/HP out:\n  → Bestie ch4 (1/8 TRS-TRS)\nWi-Fi: Ableton Link (clock follower)\n1/8 TRS MIDI in/out: idle (alt plane)\n1/8 line in: idle" },
+
+  { id: "s1", owner: "chris", col: 9, row: 7,
+    label: "Roland Aira Compact S-1\n━━━━━━━━━━━━━━\nUSB-C: → shieldXL C USB-A 2 (MIDI + power)\n1/8 MIX OUT:\n  → Bestie ch5 (1/8 TRS-TRS)\n1/8 TRS MIDI in/out: idle (alt plane)\n1/8 SYNC in/out: unused\n1/8 MIX IN: unused" },
+
+  { id: "oxi", owner: "chris", col: 9, row: 5,
+    label: "OXI One MKII\n━━━━━━━━━━━━━━\nUSB-C: → Hub p6 (MIDI + power)\n1/8 TRS MIDI in/out (1 pair): idle (alt plane)\n8x CV out: unused (no modular in rig)\n8x Gate out: unused\nClock Out + Clock/CV In: unused\nBluetooth MIDI: avail, off by default" },
+
+  { id: "bestie", owner: "chris", col: 8, row: 5,
+    label: "Bastl Bestie · Chris's submixer\n━━━━━━━━━━━━━━━━\nINPUTS:\n  Ch1 (flex): free\n  Ch2 (stereo TRS): ← M8 (1/8 TRS)\n  Ch3 (feedback): no cable (creative path)\n  Ch4 (stereo TRS): ← Move (1/8 TRS)\n  Ch5 (flex, STEREO mode): ← S-1 (1/8 TRS)\nOUTPUTS:\n  Main out (1/8 TRS stereo):\n    → shieldXL C audio in\n       (via 1/8-stereo-to-2xTS Y-cable)\n  HP out (1/8 TRS stereo, dedicated amp):\n    → Chris's HP (offline mode)\nUSB-C 5V power OR 2x AA batteries",
+    labelMode2: "Bastl Bestie · Chris's submixer + synth bus\n━━━━━━━━━━━━━━━━\nINPUTS:\n  Ch1 (flex, STEREO): ← shXLC synth/FX\n     (via 2xTS-to-1/8-stereo Y-cable)\n  Ch2 (stereo TRS): ← M8 (1/8 TRS)\n  Ch3 (feedback): no cable (creative path)\n  Ch4 (stereo TRS): ← Move (1/8 TRS)\n  Ch5 (flex, STEREO mode): ← S-1 (1/8 TRS)\nOUTPUTS:\n  Main out (1/8 TRS stereo):\n    → L6 INPUT 4 L+R\n       (via 1/8-stereo-to-2xTS Y-cable)\n  HP out (1/8 TRS stereo, dedicated amp):\n    → Chris's HP (always-on monitor)\nUSB-C 5V power OR 2x AA batteries",
+    labelMode3: "Bastl Bestie · Chris's submixer + synth bus\n━━━━━━━━━━━━━━━━\nINPUTS:\n  Ch1 (flex, STEREO): ← shXLC synth/FX\n     (via 2xTS-to-1/8-stereo Y-cable)\n  Ch2 (stereo TRS): ← M8 (1/8 TRS)\n  Ch3 (feedback): no cable (creative path)\n  Ch4 (stereo TRS): ← Move (1/8 TRS)\n  Ch5 (flex, STEREO mode): ← S-1 (1/8 TRS)\nOUTPUTS:\n  Main out (1/8 TRS stereo):\n    → L6 INPUT 4 L+R\n       (via 1/8-stereo-to-2xTS Y-cable)\n  HP out: idle (no offline mode in Mode 3)\nUSB-C 5V power OR 2x AA batteries" },
+
+  { id: "2hC", owner: "chris", col: 6, row: 2,
+    label: "2host C · USB MIDI bridge\n━━━━━━━━━━━━━━━━\nEnd A (USB-C): → Hub p4 (iPad-host side)\nEnd B (USB-C): → shieldXL C USB-A 3 (norns-host side)\n━━━━━━━━━━━━━━━━\nBridges USB MIDI bidirectionally between\nthe two hosts. Bus-powered." },
+
+  { id: "shXLC", owner: "chris", col: 7, row: 3,
+    label: "shieldXL C · Chris's looper + master bus\n━━━━━━━━━━━━━━━━━━━━\nUSB-C power: ← AC wall (5V charger, NOT hub)\nAudio IN L+R (2x 1/4 TS line):\n  ← Bestie main out\n     (via 1/8-stereo-to-2xTS Y-cable)\nAudio OUT L+R (2x 1/4 TS line):\n  → L6 INPUT 4 L+R (2x TS-TS cables)\nPi USB-A (host x4, Passthrough mod):\n  USB-A 1: Move\n  USB-A 2: S-1\n  USB-A 3: 2host C norns-side\n  USB-A 4: free (spare)\nTRS MIDI in/out: idle (alt plane)\nWi-Fi: Ableton Link clock follower\nScript: looper (CC3 / oooooo / mlr)",
+    labelMode2: "shieldXL C · Chris's synth / FX voice\n━━━━━━━━━━━━━━━━━━━━\nUSB-C power: ← AC wall (5V charger, NOT hub)\nAudio IN L+R: idle (or use for FX sidechain\n     if script wants it)\nAudio OUT L+R (2x 1/4 TS line):\n  → Bestie ch1\n     (via 2xTS-to-1/8-stereo Y-cable)\nPi USB-A (host x4, Passthrough mod):\n  USB-A 1: Move\n  USB-A 2: S-1\n  USB-A 3: 2host C norns-side\n  USB-A 4: free (spare)\nTRS MIDI in/out: idle (alt plane)\nWi-Fi: Ableton Link clock follower\nScript: synth voice / FX / norns sketchpad",
+    labelMode3: "shieldXL C · Chris's synth / FX voice\n━━━━━━━━━━━━━━━━━━━━\nUSB-C power: ← AC wall (5V charger, NOT hub)\nAudio IN L+R: idle (or use for FX sidechain)\nAudio OUT L+R (2x 1/4 TS line):\n  → Bestie ch1\n     (via 2xTS-to-1/8-stereo Y-cable)\nPi USB-A (host x4, Passthrough mod):\n  USB-A 1: Move\n  USB-A 2: S-1\n  USB-A 3: 2host C norns-side\n  USB-A 4: free (spare)\nTRS MIDI in/out: idle (alt plane)\nWi-Fi: Ableton Link clock follower\nScript: anything (synth, FX, sample player)\nLooping handled by Loopy Pro AUv3 in AUM" },
+
+  { id: "hpC", owner: "chris", col: 7, row: 8,
+    label: "Chris's headphones\n━━━━━━━━━━━━━━\nLive mode plug-in:\n  ← L6 MONITOR via Y-splitter (full mix)\nOffline mode plug-in:\n  ← Bestie HP out (dedicated amp)\n(physically move plug to switch modes)\n+ 1/4-to-1/8 adapter if HP plug is 1/8",
+    labelMode3: "Chris's headphones\n━━━━━━━━━━━━━━\nOnly source (no offline mode in Mode 3):\n  ← L6 MONITOR via Y-splitter (full mix)\n+ 1/4-to-1/8 adapter if HP plug is 1/8" }
+];
+
+// =====================================================================
+// EDGE DATA: every cable function. Multi-purpose cables produce
+// one edge per signal class so each toggles independently.
+// =====================================================================
+const EDGES = [
+  // POWER
+  { source: "wall", target: "hub", cls: "power", cable: "DC barrel 12V", notes: "Supplies the hub + downstream USB-C device power." },
+  { source: "hub",  target: "l6",   cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI + USB audio." },
+  { source: "hub",  target: "rk006",cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "hub",  target: "2hZ",  cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "hub",  target: "2hC",  cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "hub",  target: "m8",   cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "hub",  target: "oxi",  cls: "power", cable: "USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "ac",   target: "shXLZ",cls: "power", cable: "USB-C 5V wall charger", notes: "Pi power — outside the hub." },
+  { source: "ac",   target: "shXLC",cls: "power", cable: "USB-C 5V wall charger", notes: "Pi power — outside the hub." },
+  { source: "shXLZ",target: "opxy", cls: "power", cable: "USB-A → USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "shXLZ",target: "op1",  cls: "power", cable: "USB-A → μUSB", notes: "Cable also carries USB MIDI." },
+  { source: "shXLZ",target: "lk",   cls: "power", cable: "USB-A → USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "shXLC",target: "move", cls: "power", cable: "USB-A → USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "shXLC",target: "s1",   cls: "power", cable: "USB-A → USB-C", notes: "Cable also carries USB MIDI." },
+  { source: "ac",   target: "moukey", cls: "power", cable: "5V USB", notes: "Stock MAMX2 spec, confirmed: 5V via USB. Any USB-A wall charger works." },
+  { source: "ac",   target: "speakers", cls: "power", cable: "AC mains", notes: "Speakers have their own power supply." },
+
+  // USB MIDI
+  { source: "ipad", target: "hub", cls: "usb-midi", cable: "USB-C upstream", notes: "All USB MIDI between AUM and the rest of the rig." },
+  { source: "hub",  target: "l6",   cls: "usb-midi", cable: "USB-C port 1", notes: "L6 USB MIDI (sound-pad triggers)." },
+  { source: "hub",  target: "rk006",cls: "usb-midi", cable: "USB-C port 2", notes: "Exposes RK-006 TRS MIDI to AUM." },
+  { source: "hub",  target: "2hZ",  cls: "usb-midi", cable: "USB-C port 3", notes: "iPad-side endpoint of the 2host bridge." },
+  { source: "hub",  target: "2hC",  cls: "usb-midi", cable: "USB-C port 4", notes: "iPad-side endpoint of the 2host bridge." },
+  { source: "hub",  target: "m8",   cls: "usb-midi", cable: "USB-C port 5", notes: "M8 USB MIDI direct to AUM." },
+  { source: "hub",  target: "oxi",  cls: "usb-midi", cable: "USB-C port 6", notes: "OXI MKII USB MIDI direct to AUM." },
+  { source: "2hZ",  target: "shXLZ",cls: "usb-midi", cable: "USB-A ↔ USB-C", notes: "Bridges iPad-host to shieldXL-host. Needs Passthrough mod on the shieldXL." },
+  { source: "2hC",  target: "shXLC",cls: "usb-midi", cable: "USB-A ↔ USB-C", notes: "Bridges iPad-host to shieldXL-host. Needs Passthrough mod on the shieldXL." },
+  { source: "shXLZ",target: "opxy", cls: "usb-midi", cable: "USB-A → USB-C", notes: "Hosted; reaches AUM via 2host + Passthrough." },
+  { source: "shXLZ",target: "op1",  cls: "usb-midi", cable: "USB-A → μUSB", notes: "Hosted; reaches AUM via 2host + Passthrough." },
+  { source: "shXLZ",target: "lk",   cls: "usb-midi", cable: "USB-A → USB-C", notes: "Hosted; reaches AUM via 2host + Passthrough." },
+  { source: "shXLC",target: "move", cls: "usb-midi", cable: "USB-A → USB-C", notes: "Hosted; also follows Link over Wi-Fi." },
+  { source: "shXLC",target: "s1",   cls: "usb-midi", cable: "USB-A → USB-C", notes: "Hosted; reaches AUM via 2host + Passthrough." },
+
+  // TRS MIDI (alternate)
+  { source: "rk006", target: "m8",   cls: "trs-midi", cable: "1/8 TRS-A", notes: "Alt path; useful for hardware clock or DINSync." },
+  { source: "rk006", target: "move", cls: "trs-midi", cable: "1/8 TRS-A", notes: "Alt path." },
+  { source: "rk006", target: "s1",   cls: "trs-midi", cable: "1/8 TRS-A", notes: "Alt path." },
+  { source: "rk006", target: "oxi",  cls: "trs-midi", cable: "1/8 TRS-A", notes: "Alt path." },
+  { source: "rk006", target: "opxy", cls: "trs-midi", cable: "1/8 TRS-A", notes: "Alt path." },
+  { source: "rk006", target: "shXLZ",cls: "trs-midi", cable: "1/8 TRS A/B", notes: "Alt path. shieldXL auto-senses A/B." },
+  { source: "rk006", target: "shXLC",cls: "trs-midi", cable: "1/8 TRS A/B", notes: "Alt path." },
+  { source: "lk",    target: "rk006",cls: "trs-midi", cable: "DIN-5 → TRS-A adapter", notes: "Optional; only if Launchkey is on TRS plane instead of USB-A hosted." },
+
+  // ANALOG AUDIO — Zach's instruments → Moukey (always, all modes)
+  { source: "tenori", target: "moukey", cls: "audio", cable: "1/8 TRS-male → 1/4 TRS-male (Moukey ch1)", notes: "Set Moukey ch1 mono/stereo switch to STEREO. Tenori-on 3.5mm stereo headphone/line out." },
+  { source: "op1",    target: "moukey", cls: "audio", cable: "1/8 TRS-male → 1/4 TRS-male (Moukey ch2)", notes: "Set Moukey ch2 to STEREO. OP-1 3.5mm stereo line out." },
+  { source: "opxy",   target: "moukey", cls: "audio", cable: "1/8 TRS-male → 1/4 TRS-male (Moukey ch3)", notes: "Set Moukey ch3 to STEREO. OP-XY 3.5mm stereo line out." },
+
+  // ANALOG AUDIO — Zach's looper path (Mode 1 + Mode 2): Moukey → shXLZ → L6
+  { source: "moukey", target: "shXLZ",  cls: "audio", modes: ["two-loopers","one-looper"], cable: "Moukey 1/4 TRS-male → 1/4 TRS Y-splitter (1M→2F) → 1/4 TRS-to-2x 1/4 TS Y-cable", notes: "Y-splitter branch 1 → shieldXL Z L+R inputs. Branch 2 reserved for Zach's offline-mode HP." },
+  { source: "shXLZ",  target: "l6",     cls: "audio", modes: ["two-loopers","one-looper"], cable: "2x 1/4 TS-male → L6 INPUT 3 L+R", notes: "L6 INPUT 3 with MONO×2 OFF. One TS-to-TS cable per side." },
+
+  // ANALOG AUDIO — Zach's no-looper path (Mode 3): shXLZ feeds Moukey, Moukey → L6 direct
+  { source: "shXLZ",  target: "moukey", cls: "audio", modes: ["no-loopers"], cable: "2x 1/4 TS-male → 1/4 TRS-male (Y-cable) → Moukey ch4 (STEREO)", notes: "Mode 3 only: shieldXL Z is a synth/FX voice feeding into Moukey ch4 (the previously-free channel). 2x mono TS combines to stereo TRS via a Y-cable." },
+  { source: "moukey", target: "l6",     cls: "audio", modes: ["no-loopers"], cable: "Moukey 1/4 TRS-male → 1/4 TRS-to-2x 1/4 TS Y-cable → L6 INPUT 3 L+R", notes: "Mode 3 only: Moukey main mix (now including shXLZ synth) goes directly to L6 ch3. The Y-splitter from Mode 1/2 is removed in this mode." },
+
+  // ANALOG AUDIO — Chris's instruments → Bestie (always, all modes)
+  { source: "m8",     target: "bestie", cls: "audio", cable: "1/8 TRS-male → 1/8 TRS-male (Bestie ch2)", notes: "Direct stereo. Bestie ch2 is stereo TRS." },
+  { source: "move",   target: "bestie", cls: "audio", cable: "1/8 TRS-male → 1/8 TRS-male (Bestie ch4)", notes: "Direct stereo. Bestie ch4 is stereo TRS." },
+  { source: "s1",     target: "bestie", cls: "audio", cable: "1/8 TRS-male → 1/8 TRS-male (Bestie ch5)", notes: "S-1 MIX OUT 3.5mm stereo. Set Bestie ch5 to STEREO. Ch3 left open as feedback channel." },
+
+  // ANALOG AUDIO — Chris's looper path (Mode 1 only): Bestie → shXLC → L6
+  { source: "bestie", target: "shXLC",  cls: "audio", modes: ["two-loopers"], cable: "1/8 TRS-male (stereo) → 2x 1/4 TS-male (Y-cable)", notes: "Mode 1 only: Bestie main out splits to 2x 1/4 TS into shieldXL C's L and R audio inputs." },
+  { source: "shXLC",  target: "l6",     cls: "audio", modes: ["two-loopers"], cable: "2x 1/4 TS-male → L6 INPUT 4 L+R", notes: "Mode 1 only: shieldXL C audio out (the looper) → L6 INPUT 4 L+R. MONO×2 OFF." },
+
+  // ANALOG AUDIO — Chris's no-looper path (Mode 2 + Mode 3): shXLC → Bestie ch1 → L6
+  { source: "shXLC",  target: "bestie", cls: "audio", modes: ["one-looper","no-loopers"], cable: "2x 1/4 TS-male → 1/8 TRS-male (Y-cable) → Bestie ch1 (STEREO)", notes: "Modes 2 + 3: shieldXL C is a synth/FX voice feeding Bestie ch1 (previously free). 2x mono TS combines to stereo TRS via Y-cable." },
+  { source: "bestie", target: "l6",     cls: "audio", modes: ["one-looper","no-loopers"], cable: "1/8 TRS-male (stereo) → 2x 1/4 TS-male (Y-cable) → L6 INPUT 4 L+R", notes: "Modes 2 + 3: Bestie main (now including shXLC synth) → L6 ch4 directly. MONO×2 OFF." },
+
+  // USB AUDIO
+  { source: "ipad", target: "l6", cls: "usb-audio", cable: "USB-C (USB audio class, through the powered hub)", notes: "Routed through the powered USB hub (same cable as L6's hub connection carries audio too). L6 INPUT 5: press USB 1/2 button (lit) — receives AUM stereo master on ch5. L6 sends multichannel + master back to iPad as USB audio in." },
+
+  // SPEAKERS
+  { source: "l6", target: "speakers", cls: "speaker", cable: "2x 1/4 TRS-male (MASTER L, MASTER R) → 2x RCA-male (speaker L, R)", notes: "L6 has two MASTER output jacks (L and R, 1/4 TRS each). Speakers take stereo RCA. Cable: 2x 1/4 → RCA pair." },
+
+  // HEADPHONES (LIVE mode — both via L6 MONITOR Y-splitter)
+  { source: "l6",     target: "hpZ", cls: "headphones", cable: "L6 MONITOR (1/4 TRS stereo) → 1/4 TRS Y-splitter → Zach's HP", notes: "Live mode. L6 has only ONE MONITOR jack — both players share it via 1/4 TRS Y-splitter (1 male → 2 female)." },
+  { source: "l6",     target: "hpC", cls: "headphones", cable: "L6 MONITOR (1/4 TRS stereo) → 1/4 TRS Y-splitter → Chris's HP", notes: "Live mode. Same Y-splitter as Zach's path." },
+
+  // HEADPHONES (OFFLINE mode — Modes 1 + 2 only; Mode 3 has no offline)
+  { source: "moukey", target: "hpZ", cls: "headphones", modes: ["two-loopers","one-looper"], cable: "Moukey out → Y-splitter spare branch → Zach's HP (with 1/4-to-1/8 adapter if needed)", notes: "Offline mode (Zach). Y-splitter branch 2 → Zach's HP. Line-level direct, no amp. Online/offline toggle is the script's input monitor level on shieldXL Z." },
+  { source: "bestie", target: "hpC", cls: "headphones", modes: ["two-loopers","one-looper"], cable: "Bestie HP out (1/8 TRS stereo, dedicated amp) → Chris's HP", notes: "Offline mode (Chris). Bestie HP out (own volume + pre/post mute). Online/offline toggle is the script's input monitor level on shieldXL C." }
+];
+
+// =====================================================================
+// Build cytoscape elements
+// =====================================================================
+function buildElements() {
+  const elements = [];
+  for (const n of NODES) {
+    elements.push({
+      data: { id: n.id, label: n.label, owner: n.owner },
+      position: { x: n.col * 180, y: n.row * 110 },
+      classes: n.owner
+    });
+  }
+  // Edges: number each one to make IDs unique across parallel edges between same nodes
+  let i = 0;
+  for (const e of EDGES) {
+    elements.push({
+      data: {
+        id: `e${i++}`,
+        source: e.source,
+        target: e.target,
+        cable: e.cable,
+        notes: e.notes,
+        cls: e.cls,
+        modes: e.modes // undefined = all modes
+      },
+      classes: e.cls
+    });
+  }
+  return elements;
+}
+
+// =====================================================================
+// Stylesheet
+// =====================================================================
+const STYLE = [
+  {
+    selector: "node",
+    style: {
+      "shape": "round-rectangle",
+      "background-color": "#1f232c",
+      "border-width": 1.5,
+      "border-color": "#65d99c",
+      "label": "data(label)",
+      "text-wrap": "wrap",
+      "text-max-width": 320,
+      "color": "#e8eaf0",
+      "font-size": 11,
+      "font-family": "-apple-system, 'Segoe UI', sans-serif",
+      "text-valign": "center",
+      "text-halign": "center",
+      "padding": 8,
+      "width": "label",
+      "height": "label",
+      "min-width": 100,
+      "min-height": 30
+    }
+  },
+  { selector: "node.zach",   style: { "border-color": "#6cb6ff" } },
+  { selector: "node.chris",  style: { "border-color": "#b48cff" } },
+  { selector: "node.shared", style: { "border-color": "#65d99c" } },
+  // Highlight the iPad and the hub: they're the central infrastructure
+  { selector: "node[id='ipad']", style: { "border-color": "#ff7a59", "border-width": 3, "background-color": "#2a1f0e" } },
+  { selector: "node[id='hub']",  style: { "border-color": "#ff7a59", "border-width": 3, "background-color": "#2a1f0e" } },
+
+  // Base edge style
+  {
+    selector: "edge",
+    style: {
+      "width": 2,
+      "curve-style": "unbundled-bezier",
+      "control-point-distances": [0],
+      "control-point-weights": [0.5],
+      "target-arrow-shape": "triangle",
+      "target-arrow-color": "#65d99c",
+      "line-color": "#65d99c",
+      "arrow-scale": 0.9,
+      "font-size": 9,
+      "font-family": "ui-monospace, Menlo, monospace",
+      "color": "#9aa3b2",
+      "text-background-color": "#0f1115",
+      "text-background-opacity": 0.85,
+      "text-background-padding": 2,
+      "edge-text-rotation": "autorotate"
+    }
+  },
+  { selector: "edge.power",      style: { "line-color": "#f5c451", "target-arrow-color": "#f5c451" } },
+  { selector: "edge.usb-midi",   style: { "line-color": "#6cb6ff", "target-arrow-color": "#6cb6ff" } },
+  { selector: "edge.trs-midi",   style: { "line-color": "#4a8bcc", "target-arrow-color": "#4a8bcc", "line-style": "dashed" } },
+  { selector: "edge.audio",      style: { "line-color": "#65d99c", "target-arrow-color": "#65d99c" } },
+  { selector: "edge.usb-audio",  style: { "line-color": "#ff7ab6", "target-arrow-color": "#ff7ab6", "line-style": "dashed", "width": 3 } },
+  { selector: "edge.headphones", style: { "line-color": "#c08cff", "target-arrow-color": "#c08cff" } },
+  { selector: "edge.speaker",    style: { "line-color": "#ff7a59", "target-arrow-color": "#ff7a59", "width": 3 } },
+
+  // Highlighting
+  {
+    selector: "edge:selected, edge.hover",
+    style: { "width": 5 }
+  },
+  {
+    selector: ".dimmed",
+    style: { "opacity": 0.15 }
+  }
+];
+
+// =====================================================================
+// Initialize Cytoscape
+// =====================================================================
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  elements: buildElements(),
+  style: STYLE,
+  layout: { name: "preset" },
+  wheelSensitivity: 0.2,
+  minZoom: 0.3,
+  maxZoom: 2.0
+});
+
+// Hover: show edge label briefly via tooltip-like behavior
+cy.on("mouseover", "edge", function (evt) {
+  const e = evt.target;
+  e.addClass("hover");
+});
+cy.on("mouseout", "edge", function (evt) {
+  evt.target.removeClass("hover");
+});
+
+// Click an edge to log info
+cy.on("tap", "edge", function (evt) {
+  const e = evt.target.data();
+  console.log(`${e.source} → ${e.target}: ${e.cls} (${e.cable}) — ${e.notes}`);
+});
+
+// =====================================================================
+// Rig-mode toggle (2 Loopers / 1 Looper / 0 Loopers + Loopy Pro)
+// Label-mode toggle (Detailed / Minimal)
+// Positions are NOT recomputed when toggling — only labels/edge visibility
+// change, so the layout stays put.
+// =====================================================================
+const tooltip = document.getElementById("node-tooltip");
+let hoveredNodeId = null;
+
+function detailedLabelFor(nd) {
+  if (rigMode === "no-loopers" && nd.labelMode3) return nd.labelMode3;
+  if (rigMode === "one-looper" && nd.labelMode2) return nd.labelMode2;
+  return nd.label;
+}
+function shortLabelFor(nd) {
+  return detailedLabelFor(nd).split("\n")[0];
+}
+
+function refreshAllLabels() {
+  cy.batch(() => {
+    cy.nodes().forEach(n => {
+      const nd = NODES.find(x => x.id === n.id());
+      if (!nd) return;
+      n.data("label", labelMode === "minimal" ? shortLabelFor(nd) : detailedLabelFor(nd));
+    });
+  });
+  // Tooltip should reflect current mode if user is currently hovering
+  if (hoveredNodeId) {
+    const nd = NODES.find(x => x.id === hoveredNodeId);
+    if (nd) tooltip.textContent = detailedLabelFor(nd);
+  }
+}
+
+function setLabelMode(mode) {
+  labelMode = mode;
+  document.querySelectorAll(".label-mode-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.mode === mode)
+  );
+  refreshAllLabels();
+  if (mode !== "minimal") tooltip.style.display = "none";
+}
+
+function setRigMode(mode) {
+  rigMode = mode;
+  document.querySelectorAll(".rig-mode-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.modeRig === mode)
+  );
+  refreshAllLabels();
+  applyLayers(); // mode-dependent edges get hidden/shown
+  renderTable(); // connection table also reflects current mode
+}
+
+document.querySelectorAll(".label-mode-btn").forEach(b => {
+  b.addEventListener("click", () => setLabelMode(b.dataset.mode));
+});
+document.querySelectorAll(".rig-mode-btn").forEach(b => {
+  b.addEventListener("click", () => setRigMode(b.dataset.modeRig));
+});
+
+// Hover-tooltip on nodes — auto-shows when in Minimal mode
+cy.on("mouseover", "node", function (evt) {
+  const node = evt.target;
+  hoveredNodeId = node.id();
+  const nd = NODES.find(x => x.id === hoveredNodeId);
+  if (!nd) return;
+  tooltip.textContent = nd.label;
+  if (labelMode === "minimal") tooltip.style.display = "block";
+});
+cy.on("mouseout", "node", function () {
+  hoveredNodeId = null;
+  tooltip.style.display = "none";
+});
+
+// Cursor-follow positioning, with edge guards so the tooltip stays on screen
+document.addEventListener("mousemove", function (e) {
+  if (!hoveredNodeId || labelMode !== "minimal") return;
+  const pad = 18;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  const rect = tooltip.getBoundingClientRect();
+  if (x + rect.width  > window.innerWidth  - 10) x = e.clientX - rect.width  - pad;
+  if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+  tooltip.style.left = x + "px";
+  tooltip.style.top  = y + "px";
+});
+
+// =====================================================================
+// Layout switching
+// =====================================================================
+const LAYOUTS = {
+  "dagre-tb": { name: "dagre", rankDir: "TB", nodeSep: 120, rankSep: 180, edgeSep: 40, animate: true, animationDuration: 400 },
+  "dagre-lr": { name: "dagre", rankDir: "LR", nodeSep: 120, rankSep: 200, edgeSep: 40, animate: true, animationDuration: 400 },
+  "cose":     { name: "cose", animate: false, idealEdgeLength: 240, nodeOverlap: 60, refresh: 20, fit: true, padding: 40, randomize: false, componentSpacing: 200, nodeRepulsion: 1500000, edgeElasticity: 100, nestingFactor: 5, gravity: 80, numIter: 1500 },
+  "preset":   { name: "preset", fit: true, padding: 40 }
+};
+
+// ---------------------------------------------------------------------
+// "Bands" layout: Zach left, Zoom L6 / shared center, Chris right.
+// Generous spacing because nodes now carry their full port map in labels.
+// Vertical tiers (y centers):
+//   power=80, hub/ipad=320, 2hosts=560, submixers=820,
+//   loopers + L6=1100, RK-006=1380, outputs=1620
+// Horizontal bands (x centers):
+//   Zach instruments=240, Zach hosts/submixer=720
+//   Center=1200
+//   Chris hosts/submixer=1680, Chris instruments=2160
+// ---------------------------------------------------------------------
+const BAND_POSITIONS = {
+  // Center (shared) — L6 anchors the middle
+  "wall":     { x: 1080, y:  80 },
+  "ac":       { x: 1320, y:  80 },
+  "hub":      { x: 1080, y: 320 },
+  "ipad":     { x: 1320, y: 320 },
+  "rk006":    { x: 1200, y: 1380 },
+  "l6":       { x: 1200, y: 1100 },
+  "speakers": { x: 1200, y: 1620 },
+
+  // Zach (left band)
+  "tenori":   { x:  240, y:  140 },
+  "op1":      { x:  240, y:  400 },
+  "opxy":     { x:  240, y:  680 },
+  "lk":       { x:  240, y:  960 },
+  "2hZ":      { x:  720, y:  320 },
+  "moukey":   { x:  720, y:  820 },
+  "shXLZ":    { x:  720, y: 1100 },
+  "hpZ":      { x:  720, y: 1620 },
+
+  // Chris (right band)
+  "m8":       { x: 2160, y:  140 },
+  "move":     { x: 2160, y:  400 },
+  "s1":       { x: 2160, y:  680 },
+  "oxi":      { x: 2160, y:  960 },
+  "2hC":      { x: 1680, y:  320 },
+  "bestie":   { x: 1680, y:  820 },
+  "shXLC":    { x: 1680, y: 1100 },
+  "hpC":      { x: 1680, y: 1620 }
+};
+
+function applyBandsLayout() {
+  cy.batch(() => {
+    cy.nodes().forEach(n => {
+      const pos = BAND_POSITIONS[n.id()];
+      if (pos) n.position({ x: pos.x, y: pos.y });
+    });
+  });
+  cy.fit(undefined, 40);
+}
+
+let currentLayout = "bands";
+function runLayout(name) {
+  currentLayout = name;
+  document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b.dataset.layout === name));
+  if (name === "bands") {
+    applyBandsLayout();
+  } else {
+    cy.layout(LAYOUTS[name]).run();
+  }
+}
+
+document.querySelectorAll(".layout-btn").forEach(b => {
+  b.addEventListener("click", () => runLayout(b.dataset.layout));
+});
+
+document.getElementById("refit").addEventListener("click", () => {
+  runLayout(currentLayout);
+});
+
+// Default: kick off the Bands layout once Cytoscape settles
+setTimeout(() => runLayout("bands"), 50);
+
+// =====================================================================
+// Layer toggles
+// =====================================================================
+const layerToggles = document.querySelectorAll(".toggle[data-layer]");
+function applyLayers() {
+  const off = new Set();
+  layerToggles.forEach(t => { if (t.classList.contains("off")) off.add(t.dataset.layer); });
+  cy.batch(() => {
+    cy.edges().forEach(e => {
+      const cls = e.data("cls");
+      const modes = e.data("modes"); // array of mode names, or undefined for all-modes
+      const layerHidden = off.has(cls);
+      const modeHidden = Array.isArray(modes) && !modes.includes(rigMode);
+      e.style("display", (layerHidden || modeHidden) ? "none" : "element");
+    });
+  });
+}
+layerToggles.forEach(t => {
+  t.addEventListener("click", () => {
+    t.classList.toggle("on");
+    t.classList.toggle("off");
+    applyLayers();
+  });
+});
+
+// =====================================================================
+// Presets
+// =====================================================================
+const PRESETS = {
+  midi:    new Set(["usb-midi", "trs-midi"]),
+  power:   new Set(["power"]),
+  audio:   new Set(["audio", "usb-audio"]),
+  output:  new Set(["headphones", "speaker"]),
+  zach:    new Set(["audio", "headphones", "usb-midi"]),
+  chris:   new Set(["audio", "headphones", "usb-midi", "usb-audio"]),
+  all:     new Set(["power", "usb-midi", "trs-midi", "audio", "usb-audio", "headphones", "speaker"])
+};
+document.querySelectorAll(".preset[data-preset]").forEach(p => {
+  p.addEventListener("click", () => {
+    const which = p.dataset.preset;
+    const enabled = PRESETS[which];
+    layerToggles.forEach(t => {
+      const on = enabled.has(t.dataset.layer);
+      t.classList.toggle("on", on);
+      t.classList.toggle("off", !on);
+    });
+    applyLayers();
+  });
+});
+
+// =====================================================================
+// Connection table
+// =====================================================================
+// Derive the ownership of a connection from the two endpoint owners.
+// Rule: if both same → that owner; if one is shared, the other player wins;
+// if cross-player (rare/none in this rig), call it "shared".
+function ownerOf(sourceId, targetId) {
+  const s = (NODES.find(n => n.id === sourceId) || {}).owner || "shared";
+  const t = (NODES.find(n => n.id === targetId) || {}).owner || "shared";
+  if (s === t) return s;
+  if (s === "shared") return t;
+  if (t === "shared") return s;
+  return "shared";
+}
+
+const ROWS = EDGES.map(e => {
+  const fromNode = NODES.find(n => n.id === e.source);
+  const toNode = NODES.find(n => n.id === e.target);
+  return {
+    signal: e.cls,
+    owner: ownerOf(e.source, e.target),
+    from: fromNode ? fromNode.label.split("\n")[0] : e.source,
+    to: toNode ? toNode.label.split("\n")[0] : e.target,
+    cable: e.cable,
+    notes: e.notes,
+    modes: e.modes || null // null = always-on
+  };
+});
+
+const tbody = document.getElementById("conn-tbody");
+const searchInput = document.getElementById("conn-search");
+const filterSelect = document.getElementById("conn-filter");
+const ownerFilterSelect = document.getElementById("conn-owner-filter");
+const fromFilterSelect = document.getElementById("conn-from-filter");
+const toFilterSelect = document.getElementById("conn-to-filter");
+const countEl = document.getElementById("conn-count");
+let sortKey = null, sortDir = 1;
+
+function signalLabel(s) {
+  return ({"power":"Power","usb-midi":"USB MIDI","trs-midi":"TRS MIDI (alt)","audio":"Analog Audio","usb-audio":"USB Audio","headphones":"Headphones","speaker":"Speakers"})[s] || s;
+}
+function ownerLabel(o) {
+  return ({"zach":"Zach","chris":"Chris","shared":"Shared"})[o] || o;
+}
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+// Populate the From and To dropdowns with the unique device labels in the data
+function populateFromToFilters() {
+  const fromSet = new Set();
+  const toSet = new Set();
+  ROWS.forEach(r => { fromSet.add(r.from); toSet.add(r.to); });
+  [...fromSet].sort().forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    fromFilterSelect.appendChild(opt);
+  });
+  [...toSet].sort().forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    toFilterSelect.appendChild(opt);
+  });
+}
+
+function renderTable() {
+  // Always filter rows to the current rig mode (only show cables relevant to current physical patch)
+  let rows = ROWS.filter(r => !r.modes || r.modes.includes(rigMode));
+  const q = searchInput.value.trim().toLowerCase();
+  const signalFilter = filterSelect.value;
+  const ownerFilter = ownerFilterSelect.value;
+  const fromFilter = fromFilterSelect.value;
+  const toFilter = toFilterSelect.value;
+
+  if (signalFilter) rows = rows.filter(r => r.signal === signalFilter);
+  if (ownerFilter) rows = rows.filter(r => r.owner === ownerFilter);
+  if (fromFilter) rows = rows.filter(r => r.from === fromFilter);
+  if (toFilter) rows = rows.filter(r => r.to === toFilter);
+  if (q) rows = rows.filter(r =>
+    [r.from, r.to, r.cable, r.notes, signalLabel(r.signal), ownerLabel(r.owner)]
+      .join(" ").toLowerCase().includes(q)
+  );
+
+  if (sortKey) rows.sort((a, b) => {
+    const av = String(a[sortKey] || "").toLowerCase();
+    const bv = String(b[sortKey] || "").toLowerCase();
+    return av < bv ? -sortDir : av > bv ? sortDir : 0;
+  });
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="signal-pill ${r.signal}">${signalLabel(r.signal)}</span></td>
+      <td><span class="owner-pill ${r.owner}">${ownerLabel(r.owner)}</span></td>
+      <td class="from-cell">${esc(r.from)}</td>
+      <td>${esc(r.to)}</td>
+      <td class="cable-cell">${esc(r.cable)}</td>
+      <td class="notes-cell">${esc(r.notes)}</td>
+    </tr>
+  `).join("");
+  const inMode = ROWS.filter(r => !r.modes || r.modes.includes(rigMode)).length;
+  countEl.textContent = `${rows.length} of ${inMode} active in current mode (${ROWS.length} total)`;
+}
+
+document.querySelectorAll("#conn-table th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
+    renderTable();
+  });
+});
+searchInput.addEventListener("input", renderTable);
+filterSelect.addEventListener("change", renderTable);
+ownerFilterSelect.addEventListener("change", renderTable);
+fromFilterSelect.addEventListener("change", renderTable);
+toFilterSelect.addEventListener("change", renderTable);
+
+populateFromToFilters();
+renderTable();
+
+// =====================================================================
+// Packing list — localStorage persistence + progress bar
+// =====================================================================
+const PACK_STORAGE_KEY = "jamRigPackingListV1";
+const packCheckboxes = document.querySelectorAll("input[data-pack]");
+const packBar = document.getElementById("pack-bar");
+const packCount = document.getElementById("pack-count");
+const packClearBtn = document.getElementById("pack-clear");
+
+function loadPackState() {
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(PACK_STORAGE_KEY) || "{}"); } catch (e) {}
+  packCheckboxes.forEach(cb => {
+    if (state[cb.dataset.pack]) cb.checked = true;
+  });
+}
+function savePackState() {
+  const state = {};
+  packCheckboxes.forEach(cb => {
+    if (cb.checked) state[cb.dataset.pack] = true;
+  });
+  try { localStorage.setItem(PACK_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function updatePackProgress() {
+  const total = packCheckboxes.length;
+  let done = 0;
+  packCheckboxes.forEach(cb => { if (cb.checked) done++; });
+  packCount.textContent = `${done} / ${total}`;
+  packBar.style.width = total ? `${(done / total) * 100}%` : "0%";
+}
+
+packCheckboxes.forEach(cb => {
+  cb.addEventListener("change", () => {
+    savePackState();
+    updatePackProgress();
+  });
+});
+
+packClearBtn.addEventListener("click", () => {
+  if (!confirm("Uncheck all packing list items?")) return;
+  packCheckboxes.forEach(cb => { cb.checked = false; });
+  savePackState();
+  updatePackProgress();
+});
+
+loadPackState();
+updatePackProgress();
+</script>
+
+</body>
+</html>

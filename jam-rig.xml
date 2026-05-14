@@ -1,0 +1,698 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Jammin' rig manifest
+  Purpose: catalog every piece of gear, its physical I/O, and the roles it will
+  play in a dawless improvisational jam. Roles describe how each device
+  participates (sequencer source, synth voice, mixer, controller, hub, etc.),
+  not the routing itself. Routing patches live in a separate file.
+
+  Conventions:
+    - <ports> describes physical I/O on the device.
+    - jack types: TRS-A (Type A MIDI), TRS-B (Type B MIDI), 1/8" (3.5mm),
+      1/4" (6.5mm), DIN-5 (5-pin DIN MIDI), USB-C, USB-A, etc.
+    - <usb_class> values: "device" (acts as USB peripheral, needs a host),
+      "host" (provides USB host), "dual" (capable of both), "n/a" (no USB).
+    - <roles> are intended functions in this jam, not exhaustive capabilities.
+    - Where claims are confirmed via web research, no verify flag.
+    - Where verify="true", the claim needs unit-level confirmation.
+-->
+<jam_rig name="Jammin'" version="0.8" date="2026-05-13">
+
+  <!-- ============================================================ -->
+  <!--  PLAYERS                                                      -->
+  <!-- ============================================================ -->
+  <players>
+    <player id="zach">
+      <devices>
+        <device_ref id="norns-zach" name="shieldXL (Zach's)"/>
+        <device_ref id="op-xy"/>
+        <device_ref id="launchkey37"/>
+        <device_ref id="op-1"/>
+        <device_ref id="tenori-on"/>
+        <device_ref id="moukey" note="Zach's submixer for 3 stereo sources (OP-XY, OP-1, Tenori-on) into 6 mono inputs"/>
+      </devices>
+      <audio_chain>
+        Instruments (OP-XY, OP-1, Tenori-on stereo outs) -> Moukey 6-channel mixer (sub-mix) -> Zach's shieldXL audio in (4-track beat-quantized looper) -> Zach's master output. Master output destination is switchable between main mix and headphones-only for off-live experimentation.
+      </audio_chain>
+    </player>
+    <player id="chris">
+      <devices>
+        <device_ref id="norns-chris" name="shieldXL (Chris's)"/>
+        <device_ref id="m8"/>
+        <device_ref id="move"/>
+        <device_ref id="s1"/>
+        <device_ref id="oxi-one"/>
+        <device_ref id="zoom-l6"  note="rig's USB audio interface + final room mixer (not Chris's submixer anymore)"/>
+        <device_ref id="rk006"/>
+        <device_ref id="bastl-bestie" required="true" note="Chris's submixer for M8 + Move + S-1 (3 stereo sources). NOT optional anymore: the L6 doesn't have enough stereo channels to also do Chris's submix, so Bestie is required."/>
+        <device_ref id="ipad"  note="hosts AUM; operated by Chris but functionally central to both players"/>
+        <device_ref id="usb-hub"/>
+        <device_ref id="speakers"/>
+      </devices>
+      <audio_chain>
+        M8, Move, S-1 (3 stereo) -> Bastl Bestie (Chris's submixer) -> Chris's shieldXL audio in (4-track looper) -> Chris's shieldXL audio out -> L6 INPUT 3 or 4 (stereo). Master output destination is switchable between live mix (L6) and headphones-only via Bestie HP out (no re-cabling required).
+      </audio_chain>
+    </player>
+    <shared>
+      <device_ref id="ipad" note="iPad/AUM audio bypasses both shieldXLs (too complicated to route through them) and goes direct to the main mix"/>
+      <device_ref id="speakers" note="main playback for the room"/>
+    </shared>
+  </players>
+
+  <!-- ============================================================ -->
+  <!--  AUDIO ARCHITECTURE: shieldXLs as personal master/looper      -->
+  <!-- ============================================================ -->
+  <audio_architecture>
+    <principle>
+      Each player has a dedicated submixer (Moukey for Zach, Bestie for Chris). Submix feeds that player's shieldXL audio in. shieldXL acts as 4-track beat-quantized audio looper AND master audio send. shieldXL audio out feeds the L6, which is the final room mixer. L6 master out goes to speakers.
+    </principle>
+
+    <l6_channel_capacity note="VERIFIED from Zoom L6 manual">
+      L6 has 6 channels: ch1 + ch2 are MONO only (XLR/TRS combo). ch3 and ch4 are stereo (or 2 mono via MONO×2 button). ch5 and ch6 can take EITHER stereo physical input OR USB audio (1/2 or 3/4) from a connected host — not both at the same time. Maximum stereo signals: 4 hardware stereo + 1 USB stereo = 5 stereo signals. Cannot fit all six original sources, hence Bestie as Chris's submixer.
+    </l6_channel_capacity>
+
+    <channel_allocation>
+      <ch number="1" type="mono" assigned="free" note="spare for mic / future"/>
+      <ch number="2" type="mono" assigned="free" note="spare for mic / future"/>
+      <ch number="3" type="stereo" assigned="zach-shieldXL-out" note="MONO×2 OFF; stereo TS L+R from shieldXL Z 2x 1/4 outputs"/>
+      <ch number="4" type="stereo" assigned="chris-shieldXL-out" note="MONO×2 OFF; stereo TS L+R from shieldXL C 2x 1/4 outputs"/>
+      <ch number="5" type="usb-or-stereo" assigned="aum-usb-return" note="USB 1/2 button ON (lit); receives AUM master from iPad over USB-C. Physical INPUT 5 jacks disabled while USB is active."/>
+      <ch number="6" type="usb-or-stereo" assigned="free" note="USB 3/4 button OFF; physical stereo INPUT 6 available as spare"/>
+    </channel_allocation>
+
+    <looper_scripts note="examples of 4-track beat-quantized audio loopers on norns: cheat codes 3 (CC3, 6-track), mlr, oooooo, plus any compatible community script">
+      The shieldXL must be ready to switch between &quot;live participation&quot; and &quot;headphones-only experimentation&quot; without re-cabling. This is a script-level mode switch (input monitor mute) NOT a hardware re-patch. See online_offline_script_toggle below.
+    </looper_scripts>
+
+    <online_offline_script_toggle required="verify">
+      The online/offline toggle on each shieldXL is implemented as a script-level input-monitor mute. When OFFLINE: looper continues playing previously-recorded loops to the shieldXL audio out (and therefore to L6 + room), but the live audio coming IN to the shieldXL does NOT pass through to its output. The player still hears their own playing privately via the Moukey HP branch (Zach) or Bestie HP out (Chris).
+
+      Most looper scripts (cheat codes 3, oooooo, mlr) already have an input-monitor or level_input parameter that can do this — set to 0 = offline, 1 = online. Verify the chosen script has this param before relying on it.
+
+      If the chosen script lacks an input-monitor param: a tiny mod (a few lines of Lua) adds one. The mod gates the dry input path to the looper's output bus while leaving the recording path and loop-playback path untouched.
+
+      This script behavior is required for both players' shieldXLs (same script, same param). Flagged here so it's not forgotten during script selection / setup.
+    </online_offline_script_toggle>
+
+    <ipad_exception>
+      iPad/AUM audio does NOT pass through either shieldXL. AUM's stereo output returns to the L6 over USB on Ch 5. The shieldXL audio chain stays independent.
+    </ipad_exception>
+
+    <headphones_routing note="L6 has only ONE 1/4 stereo MONITOR jack — shared via Y-splitter in live mode">
+      Each player has two HP plug positions and toggles between them by physically moving the HP plug. Online/offline behavior in the ROOM mix is handled by the shieldXL script (input monitor mute, see above); the HP plug move just changes what the player monitors in their own ears.
+
+      Live mode (both players): HP plugs into L6 MONITOR via a shared 1/4 TRS Y-splitter (1M → 2F). Each player hears the full room mix.
+
+      Offline mode, Zach: HP plugs into the spare branch of the 1/4 TRS Y-splitter at Moukey's main output (the same Y-splitter whose other branch feeds shieldXL Z). Moukey output is line-level; whether it drives the headphones loudly enough depends on HP impedance/sensitivity. No HP amp purchase — test first; if the chosen HP can't hit usable volume, fall back to plan B (revisit Bestie ownership or accept limitation).
+
+      Offline mode, Chris: HP plugs into Bestie's dedicated HP output. Bestie has a real HP amp with its own volume knob and pre/post mute switch. Clean, always works.
+    </headphones_routing>
+  </audio_architecture>
+
+  <!-- ============================================================ -->
+  <!--  CENTRAL HUB CONFIG (confirmed)                              -->
+  <!-- ============================================================ -->
+  <central_hub id="ipad-aum">
+    <clock_master>AUM on iPad sends MIDI clock; Ableton Link extends the clock domain to Link-capable peers (Move, Norns, AUv3 apps).</clock_master>
+    <midi_host>AUM hosts hardware sequencers and the controller via the iPad's USB-C, either directly, through a powered USB hub, or aggregated through the RK-006 acting as a USB MIDI interface.</midi_host>
+    <auv3_targets>AUv3 instruments loaded in AUM are MIDI targets for keyboards and hardware sequencers; AUv3 effects sit on AUM channel strips and bus sends.</auv3_targets>
+    <midi_router>AUM's MIDI matrix is the routing grid: hardware MIDI in, virtual MIDI ports, Link clock, and AUv3 destinations are wired here.</midi_router>
+    <audio_role>Open question on signal flow direction: AUM mixes everything (L6 is the audio interface upstream) OR L6 mixes hardware and AUM is one stereo channel. Flagged below.</audio_role>
+  </central_hub>
+
+  <devices>
+
+    <!-- ============================================================ -->
+    <!--  SEQUENCERS / GROOVEBOXES (have voices AND can sequence)     -->
+    <!-- ============================================================ -->
+
+    <device id="m8" name="Dirtywave M8 Tracker Model:02">
+      <category>tracker / synth / sequencer / sampler</category>
+      <firmware>v6.5.2 (per user-provided manual), multichannel USB audio enabled (added in 6.5.0)</firmware>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" note="3.5mm TRS MIDI In, Type A (Model:02 ships with TRS-A; Dirtywave includes TRS-A to DIN adapter)"/>
+          <out jack="1/8 TRS" type="A" note="3.5mm TRS MIDI Out, Type A"/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+        </midi>
+        <audio>
+          <in  jack="1/8 stereo" channels="2" note="analog line in for sampling; built-in mic also available on Model:02"/>
+          <out jack="1/8 stereo" channels="2" note="combined line out / headphone out"/>
+          <usb_audio jack="USB-C" mode="multichannel" per_track="true" note="firmware 6.5.0+ adds multichannel USB audio mode, one stream per track; output only"/>
+        </audio>
+        <usb_class>device</usb_class>
+      </ports>
+      <roles>
+        <role>sequencer source (TRS MIDI Out, USB MIDI Out into AUM)</role>
+        <role>synth voice and sampler (accepts incoming sequencing on TRS MIDI In or USB MIDI In)</role>
+        <role>multitrack audio source over USB (per-track stems into AUM channels)</role>
+        <role>analog audio input destination (sample / process external audio)</role>
+      </roles>
+    </device>
+
+    <device id="op-xy" name="Teenage Engineering OP-XY">
+      <category>portable groovebox / sequencer / synth / sampler</category>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" note="dedicated 3.5mm TRS MIDI In"/>
+          <out jack="1/8 TRS" type="A" note="dedicated 3.5mm TRS MIDI Out"/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+        </midi>
+        <audio>
+          <in  jack="1/8 stereo" channels="2" note="line in"/>
+          <out jack="1/8 stereo" channels="2" note="line out"/>
+          <usb_audio jack="USB-C" note="class-compliant USB audio (class 1/2)"/>
+        </audio>
+        <multi_out jack="1/8 TRS" note="configurable per OP-XY guide: MIDI, CV+Gate (CV on tip, gate on ring), Sync8, Sync16, Sync24, or auxiliary audio out. Routing module selects which tracks feed the aux audio mode."/>
+        <usb_class>dual</usb_class>
+        <usb_host_capability note="confirmed: OP-XY hosts class-compliant USB MIDI controllers over USB-C, presented as a 'control hub' in the devices feature of the OP-XY guide. Hosts one device at a time, no USB hub support."/>
+      </ports>
+      <roles>
+        <role>sequencer source (8 tracks, TRS MIDI Out or USB MIDI Out into AUM)</role>
+        <role>synth and sampler voice (accepts external sequencing)</role>
+        <role>CV+Gate, DINSync, or aux audio source via multi-out (per-jam mode selection)</role>
+        <role>audio source into L6 or USB audio into AUM</role>
+      </roles>
+    </device>
+
+    <device id="move" name="Ableton Move">
+      <category>portable groovebox / sampler / sequencer</category>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" note="3.5mm TRS MIDI In"/>
+          <out jack="1/8 TRS" type="A" note="3.5mm TRS MIDI Out"/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+        </midi>
+        <audio>
+          <in  jack="1/8 stereo" channels="2" note="3.5mm stereo line in"/>
+          <out jack="1/8 stereo" channels="2" note="single 3.5mm stereo jack, doubles as line out and headphone out"/>
+          <usb_audio jack="USB-C" note="USB-C class-compliant audio"/>
+        </audio>
+        <link enabled="true" note="Ableton Link over Wi-Fi"/>
+        <usb_class>device</usb_class>
+      </ports>
+      <roles>
+        <role>sequencer source (4 tracks, MIDI Out via TRS or USB into AUM)</role>
+        <role>synth and sampler voice (accepts external sequencing)</role>
+        <role>Ableton Link node, follows AUM's Link clock</role>
+        <role>quick capture / idea sketchpad</role>
+      </roles>
+    </device>
+
+    <device id="s1" name="Roland Aira Compact S-1">
+      <category>monophonic synth / sequencer (SH-101 style)</category>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" note="3.5mm TRS MIDI In, BCC-1 / BMIDI cable compatible per Roland manual"/>
+          <out jack="1/8 TRS" type="A" note="3.5mm TRS MIDI Out, BCC-1 / BMIDI cable compatible per Roland manual"/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+        </midi>
+        <audio>
+          <mix_in  jack="1/8 stereo" note="MIX IN: external audio passes through to MIX OUT"/>
+          <mix_out jack="1/8 stereo" note="MIX OUT: synth output combined with MIX IN; doubles as headphone out"/>
+          <sync_in  jack="1/8" note="analog clock sync in (Korg-style pulse)"/>
+          <sync_out jack="1/8" note="analog clock sync out"/>
+          <usb_audio jack="USB-C" note="USB MIDI and USB audio per Roland manual"/>
+        </audio>
+        <usb_class>device</usb_class>
+      </ports>
+      <roles>
+        <role>monophonic synth voice (accepts MIDI in via TRS or USB from AUM)</role>
+        <role>internal pattern sequencer (64 step) playable standalone, MIDI Out into AUM if leading</role>
+        <role>chainable audio mix-in node (acts as a tiny submixer for one upstream stereo source)</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  PURE SEQUENCERS (no voices, just MIDI/CV/clock)             -->
+    <!-- ============================================================ -->
+
+    <device id="oxi-one" name="OXI One MKII">
+      <category>polyphonic step sequencer with built-in CV/Gate</category>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" count="1" note="1x TRS MIDI In, auto-senses 5V/3.3V; DIN-to-TRS Type A adapter included in box"/>
+          <out jack="1/8 TRS" type="A" count="1" note="1x TRS MIDI Out, 5V"/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+          <bluetooth>BLE 5.0, bidirectional, peripheral and central roles</bluetooth>
+        </midi>
+        <cv_gate>
+          <cv  count="8" range="-3V to 5V" note="CV1..CV8 outputs"/>
+          <gate count="8" voltage="5V or 10V configurable" note="GATE1..GATE8 outputs"/>
+          <clock note="Clock Out + Clock/CV In (can be split to independent jacks via accessory)"/>
+        </cv_gate>
+        <expansion>
+          <accessory id="oxi-split-v2" note="OXI Split V2 expands to 6 TRS MIDI outputs (optional)"/>
+          <accessory id="oxi-pipe" note="OXI Pipe Eurorack breakout for CV/Gate (optional; MKII has 8 CV + 8 Gate built in already)"/>
+        </expansion>
+        <audio note="no audio I/O"/>
+        <usb_class>dual</usb_class>
+        <usb_host_capability note="confirmed: OXI One MKII can host one class-compliant USB MIDI device at a time. Like the OP-XY, it does not host a USB hub, so only one downstream USB MIDI device."/>
+      </ports>
+      <roles>
+        <role>primary CV/Gate brain for any modular/analog gear via 8 CV + 8 Gate outs</role>
+        <role>sequencer source via USB MIDI Out into AUM, or TRS MIDI Out, or Bluetooth MIDI</role>
+        <role>chord, arp, generative pattern engine across multitrack/poly/chord/mono modes</role>
+        <role>follows AUM clock as a USB MIDI clock follower</role>
+        <role>optional USB host for one controller if AUM is not in the loop</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  COMPUTERS / PLATFORMS                                        -->
+    <!-- ============================================================ -->
+
+    <device id="norns" name="okyeron shieldXL (Norns Shield variant)" quantity="2" note="Two shieldXL units, one per player. Primary role for the jam is 4-track beat-quantized audio looper PLUS personal master audio bus. Must be able to switch between live mix and headphones-only experimentation without re-cabling (script + output routing decision)." owners="zach, chris">
+      <category>scriptable sound computer (Lua, norns ecosystem)</category>
+      <description>DIY Norns Shield variant by okyeron, also sold as a built unit by denki-oto. Same norns disk image as the standard Shield (compatible with all scripts), in a different form factor with 1/4" audio jacks and hardware TRS MIDI in/out added.</description>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="auto-sense A/B" note="TRS MIDI In, auto-senses Type-A or Type-B"/>
+          <out jack="1/8 TRS" type="switchable A/B" note="TRS MIDI Out, switchable between Type-A and Type-B"/>
+        </midi>
+        <audio>
+          <in  jack="1/4 TRS" channels="2" note="2x 1/4 inch line-level audio inputs"/>
+          <out jack="1/4 TRS" channels="2" note="2x 1/4 inch line-level audio outputs; no dedicated headphone jack (use left output)"/>
+          <codec>Cirrus Logic CS4270</codec>
+        </audio>
+        <usb host_ports="USB-A on Raspberry Pi (Pi 3B+ or Pi 4B)" note="multiple USB-A ports for hosting class-compliant USB MIDI controllers"/>
+        <usb_class>host</usb_class>
+        <controls>3x mech switches (Choc V1 or Cherry MX), 3x rotary encoders, OLED display</controls>
+        <addons>
+          <addon id="2host" name="okyeron 2host (DIY USB MIDI host-to-host bridge)" quantity="2" note="Two 2host units available. One per shieldXL is the natural pairing, so both shieldXLs can bridge to AUM independently.">
+            <function>Open-source DIY bridge using two Adafruit QtPy (RP2040) microcontrollers. Each QtPy presents as a USB MIDI device on its side, so two USB MIDI hosts can exchange MIDI without either giving up host duties.</function>
+            <effect_in_this_rig>shieldXL keeps its USB-A ports free to host a controller (Launchkey, grid, etc.) while simultaneously appearing as a USB MIDI device to AUM on the iPad. AUM clock and routing reach the shieldXL over USB; norns scripts that send MIDI go back to AUM the same way.</effect_in_this_rig>
+            <maker>same author as the shieldXL (okyeron), GitHub project</maker>
+          </addon>
+        </addons>
+        <network>Wi-Fi for Ableton Link, maiden web editor, file sync</network>
+      </ports>
+      <roles>
+        <role>PRIMARY: 4-track beat-quantized audio looper (cheat codes 3, mlr, oooooo, etc.) for the owning player</role>
+        <role>PRIMARY: personal master audio bus for the owning player (submix in, master out to main mix or headphones)</role>
+        <role>secondary: synth / fx / sequencer engine when scripts are switched</role>
+        <role>USB MIDI host for one class-compliant controller per unit via Pi USB-A</role>
+        <role>USB MIDI device into AUM via 2host (clock follower, MIDI target, MIDI source)</role>
+        <role>TRS MIDI in/out for direct hardware connections without going through AUM</role>
+        <role>Ableton Link participant</role>
+      </roles>
+    </device>
+
+    <device id="ipad" name="iPad Pro (M5) running AUM">
+      <category>tablet / central host / mixer / FX / router</category>
+      <ports>
+        <usb jack="USB-C / Thunderbolt-USB 4" note="iPad Pro M5 (announced Oct 2025) USB-C with USB 4 / Thunderbolt protocol. Class-compliant audio + MIDI host. Powered USB hub (see accessories) breaks the one-port limit."/>
+        <wifi note="Wi-Fi 7 (Ableton Link, AirPlay, etc.)"/>
+        <audio note="audio I/O is over USB-C to the Zoom L6 or another class-compliant interface; no 3.5mm headphone jack on USB-C iPad models"/>
+        <usb_class>host</usb_class>
+        <apps>
+          <app id="aum" name="AUM" role="central_hub">
+            <functions>
+              <function>clock master: provides MIDI clock to hardware and AUv3 destinations</function>
+              <function>host to sequencers: receives hardware sequencer MIDI over USB</function>
+              <function>AUv3 instrument host: AUv3 synths are MIDI targets for the Launchkey and hardware sequencers</function>
+              <function>FX processing: AUv3 effects on channels and buses</function>
+              <function>MIDI routing matrix: the grid that wires all MIDI sources to all destinations</function>
+              <function>mixer + recorder for everything routed through it</function>
+            </functions>
+          </app>
+          <app id="ableton-link" name="Ableton Link" note="extends AUM's clock to Move, Norns/shieldXL, and Link-capable AUv3 apps"/>
+        </apps>
+      </ports>
+      <roles>
+        <role>clock master (MIDI clock and Ableton Link)</role>
+        <role>central USB MIDI host for hardware sequencers and the controller</role>
+        <role>AUv3 instrument and effect rack (additional voices, reverbs, granular, etc.)</role>
+        <role>MIDI routing grid via AUM's matrix</role>
+        <role>recorder / overdub surface inside AUM</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  CONTROLLERS                                                  -->
+    <!-- ============================================================ -->
+
+    <device id="launchkey37" name="Novation Launchkey 37 MK4 (full-size, not Mini)">
+      <category>MIDI keyboard / pad controller</category>
+      <ports>
+        <midi>
+          <out jack="DIN-5" note="5-pin DIN MIDI Out on the full-size Launchkey 37 MK4. (The Launchkey MINI 37 MK4 uses 3.5mm TRS instead; this unit is the full-size with DIN.) No MIDI In jack on the controller."/>
+          <usb_in  jack="USB-C"/>
+          <usb_out jack="USB-C"/>
+        </midi>
+        <pedal jack="1/4 TS" note="sustain pedal input"/>
+        <usb_class>device</usb_class>
+        <power note="bus-powered over USB-C"/>
+      </ports>
+      <roles>
+        <role>primary keyboard performance surface (37 full-size keys, pitch + mod wheels)</role>
+        <role>pad surface (16 pads: drum mode, session mode, scale and chord modes)</role>
+        <role>8 encoder + transport surface, controls AUM and AUv3 plugins over USB-C</role>
+        <role>arpeggiator and chord generator source feeding AUv3 instruments and hardware voices through AUM</role>
+        <role>standalone DIN MIDI Out source if AUM is not in the loop (5-pin into a DIN-to-TRS converter or RK-006 if needed)</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  HUB / INTERFACE / GLUE                                       -->
+    <!-- ============================================================ -->
+
+    <device id="rk006" name="Retrokits RK-006">
+      <category>USB MIDI interface / standalone host / multiclock</category>
+      <ports>
+        <midi>
+          <in  jack="1/8 TRS" type="A" count="2" note="IN_1 (high priority), IN_2 (low priority); auto-merge into IN_ALL"/>
+          <out jack="1/8 TRS" type="A" count="10" note="OUT_1..OUT_10, each independently routable; can be set to MIDI or to gate/clock pulse output per port"/>
+          <usb jack="USB-C" note="USB-C MIDI interface to a host (iPad/computer); with included OTG cable + 5V power, switches to standalone USB MIDI host for class-compliant devices"/>
+        </midi>
+        <usb_class>dual</usb_class>
+      </ports>
+      <roles>
+        <role>USB MIDI interface to AUM: exposes 10 hardware MIDI outs and 2 MIDI ins to the iPad over a single USB-C cable</role>
+        <role>10-port MIDI splitter / merger / router for TRS devices when AUM isn't doing the routing</role>
+        <role>multiclock distributor (per-port clock divisions, swing, etc.)</role>
+        <role>gate / DINSync / clicktrack pulse generator for any analog gear added later</role>
+        <role>alternative standalone USB MIDI host if the rig runs without the iPad</role>
+        <role>DIN-to-TRS bridge for the Launchkey 37's 5-pin output via a DIN-to-TRS adapter into one of the RK-006 IN ports, if Launchkey is routed through the hardware MIDI plane</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  MIXER / AUDIO INTERFACE                                      -->
+    <!-- ============================================================ -->
+
+    <device id="zoom-l6" name="Zoom LiveTrak L6">
+      <category>portable mixer / multitrack recorder / USB audio interface</category>
+      <ports>
+        <audio>
+          <inputs count="6" note="6 input channels, combo XLR / 1/4 TRS with Hi-Z option on relevant channels" verify="true"/>
+          <main_out jack="1/4 TRS" channels="2" verify="true"/>
+          <monitor_out jack="1/4 TRS" channels="2" verify="true"/>
+          <headphones jack="1/4" count="2" verify="true"/>
+          <sound_pads count="6" note="assignable audio sample pads, MIDI-triggerable"/>
+        </audio>
+        <midi>
+          <in  jack="1/8 TRS" note="3.5mm TRS MIDI In; primarily used to trigger sound pads"/>
+          <out jack="1/8 TRS" note="3.5mm TRS MIDI Out"/>
+          <usb_in  jack="USB-C" note="USB MIDI In over the same USB-C port that carries audio"/>
+          <usb_out jack="USB-C" note="USB MIDI Out over the same USB-C port that carries audio"/>
+        </midi>
+        <usb jack="USB-C" note="USB-C class-compliant audio interface (Mac/Win/iOS/iPadOS); carries USB audio and USB MIDI simultaneously"/>
+        <recorder media="microSD" note="multitrack record direct to card"/>
+        <usb_class>device</usb_class>
+      </ports>
+      <roles>
+        <role>USB-C audio interface to the iPad, carrying multichannel audio into AUM (assumed audio topology)</role>
+        <role>hardware mix and headphone bus for device audio outs that need a physical mixer</role>
+        <role>scene saver for quick recall of mix states</role>
+        <role>backup multitrack recorder to SD (jam capture without a laptop)</role>
+        <role>sound pad trigger surface (one-shots, stems, FX) via MIDI from AUM or a hardware sequencer</role>
+      </roles>
+    </device>
+
+    <!-- ============================================================ -->
+    <!--  OPTIONAL DEVICES (may or may not be in the rig per jam)     -->
+    <!-- ============================================================ -->
+
+    <device id="op-1" name="Teenage Engineering OP-1 (original)" optional="true">
+      <category>portable synth / sampler / 4-track tape</category>
+      <ports>
+        <midi>
+          <usb_in  jack="USB 2.0 OTG" note="USB MIDI in over micro-USB (OTG)"/>
+          <usb_out jack="USB 2.0 OTG" note="USB MIDI out over micro-USB (OTG)"/>
+        </midi>
+        <audio>
+          <in  jack="1/8 stereo" channels="2" note="3.5mm line in; also internal mic and FM radio as sources"/>
+          <out jack="1/8 stereo" channels="2" note="3.5mm line out; also internal 1W speaker"/>
+          <usb_audio jack="USB 2.0 OTG" note="USB Audio 1.0 class-compliant (24-bit/96kHz ADC/DAC); presents as USB audio device + USB MIDI controller + mass storage when plugged into computer"/>
+        </audio>
+        <usb_class>device</usb_class>
+        <usb_connector>Micro-USB (OTG)</usb_connector>
+      </ports>
+      <roles>
+        <role>portable synth + sampler voice (4 synth engines, drum/sampler, sequencers)</role>
+        <role>4-track tape recorder + tape effects bus</role>
+        <role>USB audio + USB MIDI device into AUM (via micro-USB to USB-C cable)</role>
+        <role>built-in mic for spontaneous sampling</role>
+      </roles>
+      <notes>Original OP-1 (2011, not OP-1 field). Micro-USB connector, not USB-C, so a micro-USB to USB-C cable is needed for iPad.</notes>
+    </device>
+
+    <device id="tenori-on" name="Yamaha TENORI-ON" optional="true">
+      <category>visual matrix sequencer / synth</category>
+      <ports>
+        <midi>
+          <connector jack="Mini-DIN" note="single Mini-DIN socket with breakout cable that exposes MIDI In + MIDI Out (DIN-5 via the supplied Y-cable)"/>
+        </midi>
+        <audio>
+          <out jack="1/8 stereo" channels="2" note="stereo 3.5mm headphone / line out; also onboard 1W stereo speakers. No audio input."/>
+        </audio>
+        <usb_class>n/a</usb_class>
+      </ports>
+      <roles>
+        <role>audio source into L6 or Bestie (stereo line out only)</role>
+        <role>standalone visual sequencer + synth, sync via DIN MIDI clock if integrated into MIDI plane</role>
+        <role>(per user intent: audio out only; MIDI plane integration optional)</role>
+      </roles>
+      <notes>User flagged this as "audio out only" use. MIDI in/out exists via mini-DIN breakout but is not the planned use here.</notes>
+    </device>
+
+    <device id="bastl-bestie" name="Bastl Bestie" required="true" role_hint="Chris's required submixer">
+      <category>portable 5-channel stereo mixer with distortion + feedback</category>
+      <ports>
+        <audio>
+          <ch1 jack="1/8 TRS" note="flexible: 2x mono → stereo, 1x mono split L+R, or stereo TRS"/>
+          <ch2 jack="1/8 TRS" note="stereo TRS"/>
+          <ch3 jack="1/8 TRS" note="stereo TRS; doubles as feedback channel when nothing is plugged in (routes mix output back to input)"/>
+          <ch4 jack="1/8 TRS" note="stereo TRS"/>
+          <ch5 jack="1/8 TRS" note="flexible: 2x mono → stereo, 1x mono split L+R, or stereo TRS"/>
+          <main_out jack="1/8 stereo" note="stereo line out"/>
+          <headphones jack="1/8 stereo" note="dedicated stereo headphone out with own volume, switchable pre/post mute"/>
+        </audio>
+        <features>up to 20 dB boost per channel, mute switch per channel, built-in distortion/saturator on the master, feedback loop on channel 3</features>
+        <power>USB-C or AA batteries</power>
+        <usb_class>n/a</usb_class>
+      </ports>
+      <roles>
+        <role>backup/intermediary stereo mixer if the L6 is overloaded or not in the chain</role>
+        <role>creative misuse: feedback loop on channel 3 for dub/no-input sounds</role>
+        <role>master distortion/saturator for the submix routed through it</role>
+        <role>portable headphone mixer for solo monitoring</role>
+      </roles>
+    </device>
+
+  </devices>
+
+  <!-- ============================================================ -->
+  <!--  ACCESSORIES (hubs, speakers, cables, helpers)                -->
+  <!-- ============================================================ -->
+  <accessories>
+
+    <accessory id="moukey" name="Moukey MAMX2 6-channel line mixer" note="Confirmed 5V via USB (stock MAMX2 spec). Use a USB-A 5V wall charger.">
+      <category>compact sub-mixer</category>
+      <ports>
+        <audio>
+          <inputs jack="1/4 TRS" count="6" note="6x 1/4 TRS inputs; per-channel mono/stereo toggle (stereo = TRS, mono = TS sums to both)"/>
+          <output jack="1/4 TRS" count="1" note="1x 1/4 TRS line output"/>
+        </audio>
+        <power>5V DC via USB (confirmed)</power>
+        <controls>per-channel LEVEL knob, master OUTPUT knob</controls>
+      </ports>
+      <roles>
+        <role>Zach's submixer: aggregates OP-XY, OP-1, Tenori-on (3 stereo sources = 6 mono channels) into one stereo line out feeding Zach's shieldXL audio in</role>
+        <role>flexible per-channel mono/stereo handling for the mixed connector pool</role>
+      </roles>
+      <owner>zach</owner>
+    </accessory>
+
+    <accessory id="usb-hub" name="Powered USB-C data hub" optional="true">
+      <category>USB hub</category>
+      <ports>
+        <upstream jack="USB-C" note="connects to iPad M5"/>
+        <downstream jack="USB-C" count="6" note="6 USB-C downstream ports"/>
+        <power note="12V wall power (external supply, not bus-powered)"/>
+      </ports>
+      <roles>
+        <role>aggregate multiple class-compliant USB MIDI and USB audio devices into the iPad's single USB-C port</role>
+        <role>this is what breaks the one-device USB host limit shared by OXI MKII, OP-XY, RK-006, and shieldXL: the iPad with this hub is the only place in the rig that can host many devices at once</role>
+        <role>provides sufficient power for bus-powered devices that the iPad alone cannot</role>
+      </roles>
+      <notes>Six USB-C downstream ports + 12V wall power. Spec the exact model later if it matters for power budget per port (some hubs split the 12V budget across all ports).</notes>
+    </accessory>
+
+    <accessory id="speakers" name="Stereo speaker system (RCA input)">
+      <category>monitors / playback</category>
+      <ports>
+        <audio>
+          <in jack="RCA" channels="2" note="stereo RCA L/R input"/>
+        </audio>
+      </ports>
+      <roles>
+        <role>final audio destination (after L6 main out or Bestie main out)</role>
+        <role>room playback for jam session</role>
+      </roles>
+      <notes>Will need a stereo cable adapter: typically 1/4 TRS to RCA, or 1/8 TRS to RCA depending on which mixer feeds it.</notes>
+    </accessory>
+
+  </accessories>
+
+  <!-- ============================================================ -->
+  <!--  CABLE INVENTORY (effectively unlimited unless noted)         -->
+  <!-- ============================================================ -->
+  <cables>
+    <cable type="1/8 TRS to 1/8 TRS" quantity="many" note="audio (stereo) and TRS MIDI use the same physical connector; same cable serves both. Watch for TRS Type-A vs Type-B requirements on MIDI links."/>
+    <cable type="1/8 TRS to 1/4 TRS" quantity="many" note="for connecting 1/8 stereo out devices (M8, OP-XY, Move, S-1, OP-1, Tenori-on, Bestie) to 1/4 inputs (L6, shieldXL)"/>
+    <cable type="USB cables (various)" quantity="many" note="user has an unlimited supply of USB cords. Connector mix (USB-A to USB-C, USB-C to USB-C, USB-C to micro-USB for OP-1, USB-C to USB-B for any older interfaces, etc.) needs to be enumerated at connection-planning time."/>
+    <cable type="DIN-to-TRS adapters" quantity="at least 1 (OXI bundled, Type A)" note="for using Launchkey 5-pin DIN Out via the TRS MIDI plane through RK-006 IN_1 or any TRS MIDI In. Also for Tenori-on's mini-DIN breakout if MIDI is used."/>
+    <cable type="RCA stereo (or adapter to 1/8 or 1/4 TRS)" quantity="needed for speakers" note="not yet confirmed in inventory; required to feed the RCA-input speaker system."/>
+    <cable type="1/4 TRS Y-splitter (1 male → 2 female)" quantity="2 (need to confirm in inventory)" note="(1) at Moukey output: branch A → shieldXL Z input via stereo-to-2xTS Y-cable, branch B → Zach's HP for offline mode. (2) at L6 MONITOR jack: shared between Zach's HP and Chris's HP in live mode."/>
+    <cable type="1/4 TRS stereo to 2x 1/4 TS (Y / insert cable)" quantity="2 (need to confirm in inventory)" note="one each for: Moukey out → shieldXL Z (L+R), Bestie out → shieldXL C (L+R, this one is 1/8 TRS-stereo to 2x 1/4 TS variant)."/>
+    <cable type="1/4 to 1/8 TRS adapter" quantity="varies" note="needed if either player's headphones use a 1/8 TRS plug rather than 1/4 TRS."/>
+  </cables>
+
+  <!-- ============================================================ -->
+  <!--  ROLE SUMMARY (who does what, at a glance)                    -->
+  <!-- ============================================================ -->
+
+  <role_summary>
+
+    <clock_master id="ipad-aum" note="AUM is clock master. Hardware sequencers follow MIDI clock from AUM over USB. Move, shieldXL, and AUv3 apps additionally lock via Ableton Link."/>
+
+    <sequencer_sources>
+      <source id="oxi-one"/>
+      <source id="m8"/>
+      <source id="op-xy"/>
+      <source id="move"/>
+      <source id="s1"/>
+      <source id="norns" note="depends on script"/>
+      <source id="ipad"  note="AUv3 sequencer plugins inside AUM"/>
+      <source id="launchkey37" note="real-time playing, arp, chord modes"/>
+    </sequencer_sources>
+
+    <sound_sources>
+      <source id="m8"/>
+      <source id="op-xy"/>
+      <source id="move"/>
+      <source id="s1"/>
+      <source id="norns"/>
+      <source id="ipad" note="AUv3 synths in AUM"/>
+    </sound_sources>
+
+    <midi_targets note="things that accept MIDI from AUM or other sources">
+      <target id="m8"/>
+      <target id="op-xy"/>
+      <target id="move"/>
+      <target id="s1"/>
+      <target id="norns" note="USB via 2host, or TRS"/>
+      <target id="ipad" note="AUv3 instruments in AUM"/>
+      <target id="zoom-l6" note="sound pads via MIDI In"/>
+    </midi_targets>
+
+    <controllers>
+      <controller id="launchkey37" note="DIN-5 MIDI Out or USB-C MIDI"/>
+    </controllers>
+
+    <audio_destinations>
+      <destination id="speakers" note="final destination, RCA stereo input"/>
+      <destination id="zoom-l6"  note="physical mixer + USB audio interface upstream of AUM"/>
+      <destination id="bastl-bestie" note="optional intermediary stereo mixer / saturator / feedback box"/>
+      <destination id="ipad"     note="AUM mixes, applies FX, records; receives audio from L6 over USB-C and direct USB audio from M8/OP-XY/Move/OP-1 if connected"/>
+      <destination id="m8"       note="analog audio in for sampling"/>
+      <destination id="norns"    note="line-level 1/4 inch audio in for processing/sampling scripts"/>
+    </audio_destinations>
+
+    <hubs>
+      <hub id="ipad"    plane="USB MIDI + USB audio host via AUM (primary)"/>
+      <hub id="usb-hub" plane="6x USB-C powered hub on the iPad; enables the iPad to host many USB MIDI/audio devices at once"/>
+      <hub id="rk006"   plane="MIDI (TRS) fan-out and TRS merge, presented to AUM as a USB MIDI interface"/>
+      <hub id="norns"   plane="USB MIDI host for one controller per unit (2 units), via Pi USB-A ports"/>
+      <hub id="2host"   plane="bridges shieldXL (USB host) to iPad (USB host) for bidirectional USB MIDI; 2 units (one per shieldXL)"/>
+    </hubs>
+
+    <inventory_notes>
+      <note>2x okyeron shieldXL (Norns Shield variants)</note>
+      <note>2x okyeron 2host (DIY USB MIDI host-to-host bridges)</note>
+      <note>1x iPad Pro M5</note>
+      <note>1x powered USB-C hub (6 ports, 12V wall power) [optional but unlocks many-to-one USB host on iPad]</note>
+      <note>Cables: 1/8 TRS-TRS (many), 1/8-to-1/4 TRS (many), USB cords of various connectors (many; enumerate at patching time), DIN-to-TRS adapter Type A (1+, OXI ships one)</note>
+      <note>Optional gear: OP-1 (original), Tenori-on, Bastl Bestie. Stereo speaker system (RCA) is the final playback target.</note>
+    </inventory_notes>
+
+  </role_summary>
+
+  <!-- ============================================================ -->
+  <!--  ITEMS STILL TO CONFIRM                                       -->
+  <!-- ============================================================ -->
+  <open_questions>
+    <q id="q1">Verify the chosen norns looper script has an input-monitor (level_input) parameter that can be set to 0 without stopping loop playback. If not, write a small Lua mod that adds one. This is the online/offline toggle. Required for both shieldXLs.</q>
+    <q id="q2">Where does the Launchkey 37 plug in: directly into the iPad over USB-C (simplest into AUM), into the RK-006 USB host port, into the shieldXL via Pi USB-A, or out via DIN-5 into a DIN-to-TRS adapter on RK-006 IN_1?</q>
+    <q id="q3">USB audio routing: M8 (multichannel), OP-XY, Move, and L6 can each send class-compliant USB audio. The iPad has one USB-C port. A powered USB hub is required to aggregate multiple USB audio devices into AUM; decide which devices ride USB into AUM vs analog into the L6.</q>
+    <q id="q4">USB host scarcity: OXI One MKII, OP-XY, RK-006, and shieldXL can each host exactly one USB MIDI device (no hubs supported on OXI/OP-XY per user). The iPad with a powered hub is the only true many-to-one USB MIDI aggregator. This shapes where the Launchkey and any other USB controllers physically land.</q>
+    <q id="q5">L6 channel and jack details flagged verify="true" still need a manual read for exact connector count and types per channel.</q>
+  </open_questions>
+
+  <!-- ============================================================ -->
+  <!--  CHANGELOG                                                    -->
+  <!-- ============================================================ -->
+  <changelog>
+    <entry version="0.8" date="2026-05-13">
+      <change>Zach's offline-mode HP path resolved without an amp: Moukey 1/4 TRS stereo output goes through a 1/4 TRS Y-splitter (1M → 2F). Branch 1 feeds shieldXL Z (looper input, always on). Branch 2 is Zach's offline-mode HP jack (plug HP there when going offline). Whether the line-level Moukey output is loud enough on the specific HP is a test-first question — no amp purchase planned.</change>
+      <change>Added online_offline_script_toggle block under audio_architecture: the online/offline behavior is implemented as a script-level input-monitor mute on each shieldXL. The looper keeps playing recorded loops; the live input dry signal stops passing through to the shieldXL audio out. Flagged as required-verify so we remember to check the chosen looper script has this param (or add it).</change>
+      <change>Removed earlier suggestion to buy a small HP amp for Zach.</change>
+      <change>Open question q1 reframed to focus on the script-mod verification (was previously about HP path).</change>
+    </entry>
+    <entry version="0.7" date="2026-05-13">
+      <change>L6 channel architecture verified from manual: only INPUT 3-6 are stereo-capable (ch1/ch2 mono only); ch5 OR USB 1/2, ch6 OR USB 3/4. Max stereo signal capacity = 4 hardware + 1 USB = 5. Previous design tried to fit 6 (M8, Move, S-1, Zach shieldXL, Chris shieldXL, AUM USB). One too many.</change>
+      <change>Bestie elevated from optional to REQUIRED: Chris's submixer for M8 + Move + S-1. Collapses 3 stereo signals into 1 before the L6. Mirrors how Moukey serves Zach.</change>
+      <change>L6 channel allocation fixed: ch1+2 free, ch3 = Zach shieldXL out (stereo), ch4 = Chris shieldXL out (stereo), ch5 = AUM USB return (USB 1/2 button lit), ch6 free.</change>
+      <change>L6 headphone reality check: only ONE MONITOR jack (not two as I'd claimed). Use a 1/4 TRS Y-splitter for both players in live mode. Bestie HP serves as Chris's offline-mode HP. Zach's offline-mode HP needs either a small amp or shieldXL left out direct (line-level — verify).</change>
+      <change>Added explicit channel_allocation block under audio_architecture for the L6.</change>
+    </entry>
+    <entry version="0.6" date="2026-05-13">
+      <change>Added &lt;players&gt; section: Zach (shieldXL #1, OP-XY, Launchkey, OP-1, Tenori-on, Moukey) and Chris (everything else, including the central iPad/AUM, L6, RK-006, Bestie, USB hub, speakers, second shieldXL, M8, Move, S-1, OXI One).</change>
+      <change>Added &lt;audio_architecture&gt; section codifying the shieldXL-as-personal-master-bus pattern: each player's instruments submix into Moukey (Zach) or L6 (Chris), feed the shieldXL audio in, and the shieldXL audio out is that player's contribution to the live mix. Each shieldXL is also a 4-track beat-quantized audio looper. Headphones-only mode is a script + output-routing choice, not a re-patch. iPad/AUM audio bypasses both shieldXLs.</change>
+      <change>shieldXL roles re-ordered: PRIMARY now = looper + personal master bus, secondary = synth/fx/sequencer engines.</change>
+      <change>Added Moukey MAMX2 to &lt;accessories&gt;: 6x 1/4 TRS in, 1x 1/4 TRS out, per-channel mono/stereo toggle. Flagged 12V vs documented 5V power discrepancy for clarification.</change>
+      <change>Added owner attribute / device_ref linking to player ownership where applicable.</change>
+    </entry>
+    <entry version="0.5" date="2026-05-13">
+      <change>Added optional devices: OP-1 (original, not Field), Yamaha TENORI-ON (audio-out intent), Bastl Bestie (backup intermediary mixer with feedback channel and distortion).</change>
+      <change>Added &lt;accessories&gt; block: powered 6-port USB-C hub (12V wall), stereo speaker system (RCA input).</change>
+      <change>Added &lt;cables&gt; inventory block: 1/8 TRS-TRS, 1/8-to-1/4 TRS, USB cords (various), DIN-to-TRS adapter, RCA cables for speakers.</change>
+      <change>iPad updated to "iPad Pro (M5)" with USB-C/USB 4/Thunderbolt and Wi-Fi 7 noted.</change>
+      <change>okyeron shieldXL marked quantity="2"; 2host marked quantity="2" (one per shieldXL).</change>
+      <change>Added &lt;inventory_notes&gt; in role_summary to surface the duplicates and optional gear.</change>
+      <change>Added speakers and Bestie to audio_destinations; added usb-hub to hubs.</change>
+    </entry>
+    <entry version="0.4" date="2026-05-12">
+      <change>OXI One: confirmed as MKII per user. Rewrote ports: 1x TRS MIDI In (auto-sense 5V/3.3V), 1x TRS MIDI Out (5V, Type A adapter included), Bluetooth BLE 5.0 MIDI, 8x CV outs (-3V to 5V), 8x Gate outs (5V or 10V configurable), Clock Out + Clock/CV In. USB host: one device at a time, no hub support (same constraint as OP-XY).</change>
+      <change>OP-XY: clarified USB host hosts one device at a time, no hub support.</change>
+      <change>Zoom L6: confirmed USB-C carries both USB audio AND USB MIDI simultaneously. Added explicit usb_in and usb_out under midi.</change>
+      <change>Open questions: removed the OXI generation question (resolved). Added explicit "USB host scarcity" question since OXI MKII, OP-XY, RK-006, and shieldXL all host only one device, which constrains where the controller lands.</change>
+    </entry>
+    <entry version="0.3" date="2026-05-12">
+      <change>Norns: changed device from "Monome Norns Shield" to "okyeron shieldXL". Verified via okyeron's GitHub and denki-oto: shieldXL is a Norns Shield variant with 1/4 inch line-level audio in/out (not 3.5mm), TRS MIDI in (auto-sense A/B) and TRS MIDI out (switchable A/B), Cirrus Logic CS4270 codec, no dedicated headphone jack.</change>
+      <change>2host: corrected attribution from "Retrokits" to "okyeron" (same maker as shieldXL). It is a DIY host-to-host USB MIDI bridge using two Adafruit QtPy (RP2040) microcontrollers, not a Retrokits product.</change>
+      <change>Launchkey 37 MK4: corrected MIDI Out from "3.5mm TRS" to "5-pin DIN". The full-size Launchkey 37 MK4 uses 5-pin DIN MIDI Out. Only the Launchkey Mini 37 MK4 uses 3.5mm TRS. Added a role for routing the DIN Out through a DIN-to-TRS adapter into the RK-006 if used in hardware MIDI plane.</change>
+      <change>M8 Model:02: verified TRS MIDI is Type A (Dirtywave ships TRS-A to DIN adapter). USB-C is device-mode only. Multichannel USB audio added in firmware 6.5.0; user's firmware (v6.5.2 per manual) supports it, so per-track USB audio claim is confirmed.</change>
+      <change>OP-XY: confirmed USB host capability for class-compliant USB MIDI controllers (TE OP-XY guide "devices" feature). Added the multi-out jack as its own port with full mode list: MIDI / CV+Gate / Sync8 / Sync16 / Sync24 / Audio aux.</change>
+      <change>OXI One: verified USB host capability (firmware 3.0+ on MKI). Flagged generation as open question, since manual user provided is MKI but MKII exists with different layout.</change>
+      <change>Ableton Move: confirmed single 3.5mm jack serves as combined line out / headphone out.</change>
+      <change>Zoom L6: confirmed both TRS MIDI In AND TRS MIDI Out on 3.5mm jacks (not just MIDI In). Removed "MIDI Out not documented" flag.</change>
+      <change>Removed verify flags from items now confirmed via web research; kept verify only on physical-jack counts/types I could not confirm from public docs in a single search (mostly L6 audio).</change>
+    </entry>
+    <entry version="0.2" date="2026-05-12">
+      <change>Roland S-1: added TRS MIDI Out (was missing). Confirmed per Roland manual jack C.</change>
+      <change>Central hub: codified AUM on iPad as clock master, USB MIDI host, AUv3 host, FX processor, MIDI routing matrix.</change>
+    </entry>
+    <entry version="0.1" date="2026-05-12">
+      <change>Initial pass.</change>
+    </entry>
+  </changelog>
+
+</jam_rig>

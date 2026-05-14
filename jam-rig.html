@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jammin' Rig</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg-elev: #181b22;
+    --bg-elev-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e8eaf0;
+    --text-dim: #9aa3b2;
+    --text-faint: #6c7383;
+    --accent: #ff7a59;
+    --accent-2: #6cb6ff;
+    --green: #65d99c;
+    --yellow: #f5c451;
+    --red: #ff6b6b;
+    --purple: #b48cff;
+    --pink: #ff7ab6;
+    --zach: #6cb6ff;
+    --chris: #b48cff;
+    --shared: #65d99c;
+    --shadow: 0 4px 18px rgba(0,0,0,0.35);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--accent-2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  h1 .accent { color: var(--accent); }
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+  .info-section {
+    background: linear-gradient(180deg, var(--bg-elev) 0%, var(--bg-elev-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 20px 0;
+    box-shadow: var(--shadow);
+  }
+  .info-section h2 {
+    margin: 0 0 12px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .info-section .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .info-section .hub-item {
+    background: rgba(255,255,255,0.02);
+    padding: 10px 12px;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+  .info-section .hub-item strong {
+    display: block;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+
+  /* Audio architecture diagram */
+  .architecture {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 700px) { .architecture { grid-template-columns: 1fr; } }
+  .player-chain {
+    background: rgba(255,255,255,0.02);
+    padding: 14px;
+    border-radius: 8px;
+    border-left: 4px solid var(--zach);
+  }
+  .player-chain.chris { border-left-color: var(--chris); }
+  .player-chain h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--zach);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .player-chain.chris h3 { color: var(--chris); }
+  .chain-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--text);
+  }
+  .chain-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 5px;
+  }
+  .chain-step .arrow {
+    color: var(--text-faint);
+    font-size: 14px;
+  }
+  .chain-arrow {
+    color: var(--text-faint);
+    text-align: center;
+    font-size: 16px;
+    margin: 2px 0;
+  }
+  .chain-note {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(245,196,81,0.06);
+    border-left: 3px solid var(--yellow);
+    border-radius: 4px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin: 20px 0 16px;
+    padding: 12px 16px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .controls .group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .controls input[type="text"],
+  .controls select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .controls input[type="text"]:focus,
+  .controls select:focus {
+    border-color: var(--accent-2);
+  }
+  .controls input[type="text"] { min-width: 200px; }
+  .controls input[type="checkbox"] { accent-color: var(--accent); }
+  .controls .check-label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    color: var(--text-dim);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .role-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .pill:hover {
+    border-color: var(--accent-2);
+    color: var(--text);
+  }
+  .pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a0f0a;
+    font-weight: 600;
+  }
+  .stats {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 12px;
+  }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 32px 0 12px;
+  }
+  .section-header h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .section-header .meta {
+    color: var(--text-faint);
+    font-size: 12px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+  }
+  .card.optional {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--bg-elev) 0px,
+      var(--bg-elev) 20px,
+      rgba(255,255,255,0.012) 20px,
+      rgba(255,255,255,0.012) 40px
+    );
+  }
+  .card[data-owner="zach"] { border-top: 3px solid var(--zach); }
+  .card[data-owner="chris"] { border-top: 3px solid var(--chris); }
+  .card[data-owner="shared"] { border-top: 3px solid var(--shared); }
+  .card[data-owner="both"] {
+    border-top: 3px solid;
+    border-image: linear-gradient(90deg, var(--zach) 0%, var(--zach) 50%, var(--chris) 50%, var(--chris) 100%) 1;
+  }
+  .card:hover { border-color: rgba(255,122,89,0.4); }
+  .card .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .card .name {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .qty {
+    font-size: 11px;
+    background: var(--accent-2);
+    color: #04253a;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .card .category {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .badges {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge.host { background: rgba(108,182,255,0.15); color: var(--accent-2); }
+  .badge.device { background: rgba(101,217,156,0.15); color: var(--green); }
+  .badge.dual { background: rgba(180,140,255,0.15); color: var(--purple); }
+  .badge.na { background: rgba(154,163,178,0.12); color: var(--text-faint); }
+  .badge.optional { background: rgba(245,196,81,0.15); color: var(--yellow); }
+  .badge.owner-zach { background: rgba(108,182,255,0.15); color: var(--zach); }
+  .badge.owner-chris { background: rgba(180,140,255,0.15); color: var(--chris); }
+  .badge.owner-shared { background: rgba(101,217,156,0.15); color: var(--shared); }
+  .badge.owner-both { background: rgba(255,122,89,0.15); color: var(--accent); }
+  .ports-summary {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ports-summary .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-faint);
+  }
+  .ports-summary .row.has { color: var(--text); }
+  .ports-summary .row .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    opacity: 0.35;
+    flex-shrink: 0;
+  }
+  .ports-summary .row.has .dot {
+    background: var(--green);
+    opacity: 1;
+  }
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    margin: 6px 0 4px;
+    font-weight: 600;
+  }
+  .roles {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .roles li {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.45;
+  }
+  .roles li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+  .roles li.primary {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .roles li.primary::before { color: var(--green); content: "★"; }
+  .card-foot {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .link-btn {
+    font-size: 11px;
+    padding: 5px 10px;
+    background: var(--bg-elev-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: all 0.15s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .link-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a0f0a;
+    text-decoration: none;
+  }
+  details.card-details { margin-top: 6px; }
+  details.card-details summary {
+    cursor: pointer;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 4px 0;
+    user-select: none;
+  }
+  details.card-details summary:hover { color: var(--accent-2); }
+  details.card-details[open] summary {
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .detail-block {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--bg);
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .detail-block .label {
+    color: var(--text);
+    font-weight: 600;
+    margin-right: 6px;
+  }
+  .inline-note {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-style: italic;
+    padding: 8px 10px;
+    background: rgba(245,196,81,0.05);
+    border-left: 3px solid var(--yellow);
+    border-radius: 4px;
+  }
+  .open-questions {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 28px 0 12px;
+  }
+  .open-questions h2 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--yellow);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .open-questions ol { margin: 0; padding-left: 22px; color: var(--text-dim); }
+  .open-questions li {
+    margin-bottom: 6px;
+    line-height: 1.5;
+    font-size: 13px;
+  }
+  .cable-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .cable-table th, .cable-table td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  .cable-table th {
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .cable-table tr:last-child td { border-bottom: none; }
+  .cable-table td.qty-cell {
+    color: var(--accent-2);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cable-table td.notes-cell {
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  footer {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-size: 11px;
+    text-align: center;
+  }
+  @media (max-width: 600px) {
+    .container { padding: 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .stats { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div>
+      <h1>Jammin<span class="accent">'</span> Rig</h1>
+      <div class="subtitle">Gear, roles, and functions for a dawless improvisational jam. v0.6</div>
+    </div>
+    <a href="jam-rig-patch.html" style="font-size: 12px; padding: 8px 14px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; color: var(--accent); text-decoration: none; align-self: center;">View patch diagram →</a>
+  </header>
+
+  <section class="info-section">
+    <h2>Audio Architecture: shieldXL as personal master bus + 4-track looper</h2>
+    <div class="architecture">
+      <div class="player-chain">
+        <h3>Zach</h3>
+        <div class="chain-flow">
+          <div class="chain-step">OP-XY, OP-1, Tenori-on (3x stereo)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Moukey MAMX2 (6 mono ins → 1 stereo out)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Zach's shieldXL audio in (4-track beat-quantized looper)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Zach's master out → main mix OR headphones</div>
+        </div>
+      </div>
+      <div class="player-chain chris">
+        <h3>Chris</h3>
+        <div class="chain-flow">
+          <div class="chain-step">M8, Move, S-1 (3x stereo; OXI has no audio)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Zoom L6 (6 inputs, sub-mix + headphones)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Chris's shieldXL audio in (4-track beat-quantized looper)</div>
+          <div class="chain-arrow">↓</div>
+          <div class="chain-step">Chris's master out → main mix OR headphones</div>
+        </div>
+      </div>
+    </div>
+    <div class="chain-note">
+      <strong>iPad/AUM exception:</strong> AUM audio bypasses both shieldXLs and goes direct to the main mix. Too complicated to route through a per-person looper.
+      <br><strong>Headphones-only mode:</strong> Each player can switch their shieldXL master out from live mix to personal headphones for off-live experimentation. Script + output routing, no re-cabling.
+      <br><strong>Example scripts:</strong> cheat codes 3 (CC3), oooooo, mlr.
+    </div>
+  </section>
+
+  <section class="info-section">
+    <h2>Central Hub: AUM on iPad Pro M5</h2>
+    <div class="hub-grid">
+      <div class="hub-item"><strong>Clock master</strong>MIDI clock + Ableton Link to all peers</div>
+      <div class="hub-item"><strong>MIDI host</strong>USB MIDI host (via powered hub) to all hardware</div>
+      <div class="hub-item"><strong>AUv3 targets</strong>Soft synths as MIDI destinations</div>
+      <div class="hub-item"><strong>FX processing</strong>AUv3 effects on channels and buses</div>
+      <div class="hub-item"><strong>MIDI router</strong>Matrix wires every source to every destination</div>
+      <div class="hub-item"><strong>Audio role</strong>Direct to main mix; bypasses shieldXLs</div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <div class="group">
+      <label for="search">Search</label>
+      <input type="text" id="search" placeholder="name, role, port, etc."/>
+    </div>
+    <div class="group">
+      <label for="owner">Player</label>
+      <select id="owner">
+        <option value="">All players</option>
+        <option value="zach">Zach</option>
+        <option value="chris">Chris</option>
+        <option value="shared">Shared</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="cat">Category</label>
+      <select id="cat">
+        <option value="">All categories</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="usb">USB class</label>
+      <select id="usb">
+        <option value="">All</option>
+        <option value="host">Host</option>
+        <option value="device">Device</option>
+        <option value="dual">Dual</option>
+        <option value="n/a">No USB</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="sort">Sort</label>
+      <select id="sort">
+        <option value="owner">Player, then name</option>
+        <option value="name">Name (A-Z)</option>
+        <option value="name-desc">Name (Z-A)</option>
+        <option value="category">Category</option>
+        <option value="role-count">Role count</option>
+      </select>
+    </div>
+    <label class="check-label"><input type="checkbox" id="show-optional" checked/> Show optional gear</label>
+    <div class="group role-pills" id="role-filters"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="section-header">
+    <h2>Devices</h2>
+    <span class="meta">Instruments, computers, controllers, and the MIDI hub. Border color denotes player: Zach blue, Chris purple, shared green.</span>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="section-header">
+    <h2>Accessories</h2>
+    <span class="meta">Submixers, USB hub, monitors, glue.</span>
+  </div>
+  <div class="grid" id="accessory-grid"></div>
+
+  <div class="section-header">
+    <h2>Cable inventory</h2>
+    <span class="meta">Effectively unlimited unless noted. Specifics about connector types come at patching time.</span>
+  </div>
+  <table class="cable-table">
+    <thead>
+      <tr><th>Type</th><th>Quantity</th><th>Notes</th></tr>
+    </thead>
+    <tbody id="cable-rows"></tbody>
+  </table>
+
+  <section class="open-questions">
+    <h2>Open Questions</h2>
+    <ol id="open-questions"></ol>
+  </section>
+
+  <footer>
+    Source: <code>jam-rig.xml</code> &middot; Edit the XML to update this page.
+  </footer>
+
+</div>
+
+<script>
+// =====================================================================
+// Device data (mirrors jam-rig.xml v0.6)
+// =====================================================================
+const devices = [
+  {
+    id: "m8",
+    name: "Dirtywave M8 Tracker Model:02",
+    owner: "chris",
+    category: "tracker / synth / sequencer / sampler",
+    usb_class: "device",
+    firmware: "v6.5.2 (multichannel USB audio enabled)",
+    ports: {
+      midi_in_trs: "3.5mm TRS Type A",
+      midi_out_trs: "3.5mm TRS Type A",
+      midi_usb: "USB-C in/out",
+      audio_in: "1/8 stereo line in (mic on Model:02)",
+      audio_out: "1/8 stereo combined line/headphone",
+      usb_audio: "USB-C multichannel, per-track stems (out only)"
+    },
+    roles: [
+      "sequencer source (TRS or USB MIDI into AUM)",
+      "synth voice and sampler (accepts external sequencing)",
+      "multitrack audio source over USB (per-track stems into AUM)",
+      "analog audio input destination (sample external audio)"
+    ],
+    role_tags: ["sequencer", "synth", "sampler", "audio-source"],
+    refs: [
+      { label: "Dirtywave M8 Model:02", url: "https://dirtywave.com/products/m8-tracker-model-02" },
+      { label: "M8 manual (Dirtywave)", url: "https://dirtywave.com/pages/m8-manual" }
+    ]
+  },
+  {
+    id: "op-xy",
+    name: "Teenage Engineering OP-XY",
+    owner: "zach",
+    category: "portable groovebox / sequencer / synth / sampler",
+    usb_class: "dual",
+    notes: "USB host: one device at a time, no hub support",
+    ports: {
+      midi_in_trs: "3.5mm TRS Type A",
+      midi_out_trs: "3.5mm TRS Type A",
+      midi_usb: "USB-C in/out (host or device)",
+      audio_in: "1/8 stereo line in",
+      audio_out: "1/8 stereo line out",
+      usb_audio: "Class-compliant USB-C audio",
+      multi_out: "1/8 TRS multi-out: MIDI / CV+Gate / Sync8 / Sync16 / Sync24 / aux audio"
+    },
+    roles: [
+      "sequencer source (8 tracks, TRS or USB MIDI into AUM)",
+      "synth and sampler voice (accepts external sequencing)",
+      "audio source into Moukey (Zach's submixer)",
+      "CV+Gate, DINSync, or aux audio via configurable multi-out",
+      "USB host for one class-compliant controller (no hub support)"
+    ],
+    role_tags: ["sequencer", "synth", "sampler", "cv-gate", "audio-source", "midi-host"],
+    refs: [
+      { label: "TE OP-XY product", url: "https://teenage.engineering/products/op-xy" },
+      { label: "OP-XY guide", url: "https://teenage.engineering/guides/op-xy" },
+      { label: "OP-XY auxiliary (multi-out)", url: "https://teenage.engineering/guides/op-xy/auxiliary" },
+      { label: "OP-XY com (USB host)", url: "https://teenage.engineering/guides/op-xy/com" }
+    ]
+  },
+  {
+    id: "move",
+    name: "Ableton Move",
+    owner: "chris",
+    category: "portable groovebox / sampler / sequencer",
+    usb_class: "device",
+    ports: {
+      midi_in_trs: "3.5mm TRS Type A",
+      midi_out_trs: "3.5mm TRS Type A",
+      midi_usb: "USB-C in/out",
+      audio_in: "1/8 stereo line in",
+      audio_out: "1/8 stereo combined line/headphone",
+      usb_audio: "USB-C class-compliant audio",
+      link: "Ableton Link over Wi-Fi"
+    },
+    roles: [
+      "sequencer source (4 tracks, TRS or USB MIDI into AUM)",
+      "synth and sampler voice (accepts external sequencing)",
+      "audio source into Zoom L6 (Chris's submixer)",
+      "Ableton Link node, follows AUM's Link clock"
+    ],
+    role_tags: ["sequencer", "synth", "sampler", "audio-source", "link"],
+    refs: [
+      { label: "Ableton Move", url: "https://www.ableton.com/en/move/" },
+      { label: "Move manual", url: "https://www.ableton.com/en/move/manual/" }
+    ]
+  },
+  {
+    id: "s1",
+    name: "Roland Aira Compact S-1",
+    owner: "chris",
+    category: "monophonic synth / sequencer (SH-101 style)",
+    usb_class: "device",
+    ports: {
+      midi_in_trs: "3.5mm TRS Type A (BCC-1/BMIDI cables)",
+      midi_out_trs: "3.5mm TRS Type A (BCC-1/BMIDI cables)",
+      midi_usb: "USB-C in/out",
+      audio_in: "1/8 MIX IN (passes through to MIX OUT)",
+      audio_out: "1/8 MIX OUT (also headphone)",
+      sync: "1/8 SYNC IN + SYNC OUT (Korg-style pulse)",
+      usb_audio: "USB MIDI + USB audio per Roland manual"
+    },
+    roles: [
+      "monophonic synth voice (accepts MIDI in via TRS or USB)",
+      "internal pattern sequencer (64 step), playable standalone",
+      "audio source into Zoom L6 (Chris's submixer)"
+    ],
+    role_tags: ["synth", "sequencer", "audio-source"],
+    refs: [
+      { label: "Roland S-1 product", url: "https://www.roland.com/global/products/aira_compact_s-1/" },
+      { label: "Roland S-1 manual", url: "https://www.roland.com/global/support/by_product/aira_compact_s-1/owners_manuals/" }
+    ]
+  },
+  {
+    id: "oxi-one",
+    name: "OXI One MKII",
+    owner: "chris",
+    category: "polyphonic step sequencer with built-in CV/Gate",
+    usb_class: "dual",
+    notes: "USB host: one device at a time, no hub support",
+    ports: {
+      midi_in_trs: "1x 3.5mm TRS Type A (auto-sense 5V/3.3V)",
+      midi_out_trs: "1x 3.5mm TRS Type A (5V)",
+      midi_usb: "USB-C in/out (host or device)",
+      bluetooth: "BLE 5.0 bidirectional MIDI (peripheral and central)",
+      cv: "8x CV outs, -3V to 5V",
+      gate: "8x Gate outs, 5V or 10V configurable",
+      clock: "Clock Out + Clock/CV In (splittable)"
+    },
+    roles: [
+      "primary CV/Gate brain for any modular/analog gear",
+      "sequencer source via USB, TRS, or Bluetooth MIDI",
+      "chord/arp/generative engine across multi modes",
+      "follows AUM clock as USB MIDI clock follower",
+      "USB host for one controller (no hub support)"
+    ],
+    role_tags: ["sequencer", "cv-gate", "midi-host", "bluetooth"],
+    refs: [
+      { label: "OXI One MKII", url: "https://oxiinstruments.com/oxi-one" },
+      { label: "OXI Support / Manuals", url: "https://oxiinstruments.com/support" }
+    ]
+  },
+  {
+    id: "norns-zach",
+    name: "okyeron shieldXL (Zach's)",
+    owner: "zach",
+    category: "scriptable sound computer (Lua, norns ecosystem)",
+    usb_class: "host",
+    notes: "Zach's personal master audio bus AND 4-track beat-quantized audio looper. Receives Zach's submix from the Moukey; outputs to main mix or Zach's headphones.",
+    primary_roles: 2,
+    ports: {
+      midi_in_trs: "3.5mm TRS, auto-sense Type A/B",
+      midi_out_trs: "3.5mm TRS, switchable Type A/B",
+      midi_usb: "via 2host bridge: USB MIDI device into iPad/AUM",
+      audio_in: "2x 1/4 TRS line-level (takes Moukey stereo out)",
+      audio_out: "2x 1/4 TRS line-level (master out; use left as mono headphone if needed)",
+      usb_host: "USB-A ports on Pi for hosting one controller",
+      network: "Wi-Fi for Ableton Link, maiden, file sync"
+    },
+    roles: [
+      "4-track beat-quantized audio looper (cheat codes 3, mlr, oooooo, etc.)",
+      "Zach's personal master audio bus (submix in → master out)",
+      "switchable destination: main mix vs Zach's headphones for off-live experimentation",
+      "secondary: synth / fx / sequencer engine when scripts switch",
+      "USB MIDI device into AUM via 2host (clock + routing)",
+      "TRS MIDI in/out for direct hardware connections",
+      "Ableton Link participant"
+    ],
+    role_tags: ["synth", "fx", "sequencer", "audio-destination", "looper", "midi-host", "link"],
+    refs: [
+      { label: "okyeron shieldXL (GitHub)", url: "https://github.com/okyeron/shieldXL" },
+      { label: "denki-oto shieldXL kit", url: "https://denki-oto.com/products/shieldxl-diy-norns-synthesizer-kit" },
+      { label: "okyeron 2Host (GitHub)", url: "https://github.com/okyeron/2Host" },
+      { label: "monome norns docs", url: "https://monome.org/docs/norns/" },
+      { label: "cheat codes 3 (script)", url: "https://llllllll.co/t/cheat-codes-3/52157" }
+    ]
+  },
+  {
+    id: "norns-chris",
+    name: "okyeron shieldXL (Chris's)",
+    owner: "chris",
+    category: "scriptable sound computer (Lua, norns ecosystem)",
+    usb_class: "host",
+    notes: "Chris's personal master audio bus AND 4-track beat-quantized audio looper. Receives Chris's submix from the L6; outputs to main mix or Chris's headphones.",
+    primary_roles: 2,
+    ports: {
+      midi_in_trs: "3.5mm TRS, auto-sense Type A/B",
+      midi_out_trs: "3.5mm TRS, switchable Type A/B",
+      midi_usb: "via 2host bridge: USB MIDI device into iPad/AUM",
+      audio_in: "2x 1/4 TRS line-level (takes L6 sub-out)",
+      audio_out: "2x 1/4 TRS line-level (master out; use left as mono headphone if needed)",
+      usb_host: "USB-A ports on Pi for hosting one controller",
+      network: "Wi-Fi for Ableton Link, maiden, file sync"
+    },
+    roles: [
+      "4-track beat-quantized audio looper (cheat codes 3, mlr, oooooo, etc.)",
+      "Chris's personal master audio bus (submix in → master out)",
+      "switchable destination: main mix vs Chris's headphones for off-live experimentation",
+      "secondary: synth / fx / sequencer engine when scripts switch",
+      "USB MIDI device into AUM via 2host (clock + routing)",
+      "TRS MIDI in/out for direct hardware connections",
+      "Ableton Link participant"
+    ],
+    role_tags: ["synth", "fx", "sequencer", "audio-destination", "looper", "midi-host", "link"],
+    refs: [
+      { label: "okyeron shieldXL (GitHub)", url: "https://github.com/okyeron/shieldXL" },
+      { label: "denki-oto shieldXL kit", url: "https://denki-oto.com/products/shieldxl-diy-norns-synthesizer-kit" },
+      { label: "okyeron 2Host (GitHub)", url: "https://github.com/okyeron/2Host" },
+      { label: "monome norns docs", url: "https://monome.org/docs/norns/" },
+      { label: "cheat codes 3 (script)", url: "https://llllllll.co/t/cheat-codes-3/52157" }
+    ]
+  },
+  {
+    id: "ipad",
+    name: "iPad Pro (M5) running AUM",
+    owner: "shared",
+    category: "tablet / central host / mixer / FX / router",
+    usb_class: "host",
+    notes: "Operated by Chris but functionally central to both players. M5 chip, USB 4 / Thunderbolt over USB-C, Wi-Fi 7. iPad/AUM audio bypasses both shieldXLs.",
+    ports: {
+      midi_usb: "USB-C (USB 4 / Thunderbolt) host, class-compliant MIDI",
+      usb_audio: "USB-C host, class-compliant audio",
+      audio_io: "Via USB-C to L6 or another interface; no 3.5mm jack on USB-C iPad",
+      aum_clock: "MIDI clock master to all hardware",
+      aum_link: "Ableton Link master/follower",
+      aum_routing: "Internal MIDI matrix wires sources to destinations",
+      aum_auv3: "Hosts AUv3 synths and effects",
+      link: "Wi-Fi 7 for Ableton Link, AirPlay, etc."
+    },
+    roles: [
+      "clock master (MIDI clock + Ableton Link)",
+      "central USB MIDI host for hardware sequencers and controllers",
+      "AUv3 instrument and effect rack",
+      "MIDI routing grid via AUM matrix",
+      "audio direct-to-mix (does NOT route through either shieldXL)"
+    ],
+    role_tags: ["midi-host", "clock-master", "synth", "fx", "mixer", "midi-router"],
+    refs: [
+      { label: "AUM by Kymatica", url: "https://kymatica.com/aum" },
+      { label: "Ableton Link", url: "https://www.ableton.com/en/link/" },
+      { label: "iPad Pro M5 (Apple)", url: "https://www.apple.com/ipad-pro/" }
+    ]
+  },
+  {
+    id: "launchkey37",
+    name: "Novation Launchkey 37 MK4 (full-size)",
+    owner: "zach",
+    category: "MIDI keyboard / pad controller",
+    usb_class: "device",
+    notes: "Full-size Launchkey 37 has 5-pin DIN MIDI Out (not TRS). Only the Mini 37 has 3.5mm TRS.",
+    ports: {
+      midi_out_din: "5-pin DIN MIDI Out",
+      midi_usb: "USB-C in/out",
+      pedal: "1/4 TS sustain",
+      power: "Bus-powered over USB-C"
+    },
+    roles: [
+      "Zach's primary 37-key keyboard surface (pitch + mod wheels)",
+      "16 pads (drum, session, scale, chord modes)",
+      "8 encoders + transport for AUM and AUv3 control",
+      "arp + chord generator into AUv3 and hardware voices via AUM",
+      "DIN MIDI Out source via DIN-to-TRS adapter if hardware MIDI plane is used"
+    ],
+    role_tags: ["controller", "keyboard", "pads", "arpeggiator"],
+    refs: [
+      { label: "Launchkey 37 MK4", url: "https://us.novationmusic.com/products/launchkey-37" },
+      { label: "Launchkey 37 MK4 manual", url: "https://downloads.novationmusic.com/novation/launchkey-mk4" }
+    ]
+  },
+  {
+    id: "rk006",
+    name: "Retrokits RK-006",
+    owner: "chris",
+    category: "USB MIDI interface / standalone host / multiclock",
+    usb_class: "dual",
+    ports: {
+      midi_in_trs: "2x 3.5mm TRS Type A (IN_1 hi-priority, IN_2 lo-priority, auto-merge IN_ALL)",
+      midi_out_trs: "10x 3.5mm TRS Type A (per-port MIDI or gate/clock pulse mode)",
+      midi_usb: "USB-C interface to host, or standalone host with OTG cable + 5V",
+      multiclock: "Per-port clock divisions, swing, gate/DINSync/clicktrack pulses"
+    },
+    roles: [
+      "USB MIDI interface to AUM: exposes 10 outs + 2 ins over one USB-C",
+      "10-port MIDI splitter/merger/router for TRS devices",
+      "Multiclock distributor for the rig",
+      "Gate/DINSync/clicktrack pulse source for analog gear",
+      "Alternative standalone USB MIDI host if iPad is out",
+      "DIN-to-TRS bridge for Launchkey 5-pin output into a TRS input"
+    ],
+    role_tags: ["midi-router", "midi-host", "clock", "cv-gate"],
+    refs: [
+      { label: "Retrokits RK-006", url: "https://retrokits.com/shop/rk006/" }
+    ]
+  },
+  {
+    id: "zoom-l6",
+    name: "Zoom LiveTrak L6",
+    owner: "chris",
+    category: "portable mixer / multitrack recorder / USB audio interface",
+    usb_class: "device",
+    notes: "Chris's submixer. Aggregates M8 + Move + S-1 stereo outs; sub-out feeds Chris's shieldXL audio in.",
+    ports: {
+      audio_in: "6 input channels, combo XLR / 1/4 TRS",
+      audio_out: "1/4 TRS main + monitor + 2x headphone outs",
+      midi_in_trs: "3.5mm TRS MIDI In (sound pad trigger)",
+      midi_out_trs: "3.5mm TRS MIDI Out",
+      midi_usb: "USB MIDI over USB-C (same cable as USB audio)",
+      usb_audio: "USB-C class-compliant audio interface (Mac/Win/iOS/iPadOS)",
+      recorder: "microSD multitrack recording",
+      sound_pads: "6 assignable sample pads, MIDI-triggerable"
+    },
+    roles: [
+      "Chris's 6-input submixer (M8, Move, S-1 → sub-out)",
+      "USB-C audio interface to iPad, carrying multichannel audio to AUM",
+      "Hardware headphone bus for Chris",
+      "Scene saver for recall of mix states",
+      "Backup multitrack recorder to SD",
+      "Sound pad trigger surface via MIDI from AUM or sequencers"
+    ],
+    role_tags: ["mixer", "audio-destination", "recorder", "audio-source", "midi-host"],
+    refs: [
+      { label: "Zoom LiveTrak L6", url: "https://zoomcorp.com/en/us/digital-mixer-multi-track-recorders/digital-mixer-recorder/livetrak-l6-final/" },
+      { label: "Zoom L6 manual", url: "https://zoomcorp.com/manuals/l6-en/" },
+      { label: "Zoom L6 MIDI capabilities", url: "https://zoomcorp.com/en/us/news/midi-capabilities-of-the-livetrak-l6/" }
+    ]
+  },
+  // ----------- OPTIONAL DEVICES -----------
+  {
+    id: "op-1",
+    name: "Teenage Engineering OP-1 (original)",
+    owner: "zach",
+    category: "portable synth / sampler / 4-track tape",
+    usb_class: "device",
+    optional: true,
+    notes: "Original OP-1 (not Field). Micro-USB connector, not USB-C. Needs micro-USB to USB-C cable for iPad.",
+    ports: {
+      midi_usb: "USB 2.0 OTG (micro-USB), USB MIDI in/out",
+      audio_in: "1/8 stereo line in + internal mic + FM radio",
+      audio_out: "1/8 stereo line out + internal 1W speaker",
+      usb_audio: "USB Audio 1.0 class-compliant (24-bit/96kHz)"
+    },
+    roles: [
+      "portable synth + sampler voice (4 synth engines, drum/sampler, sequencers)",
+      "4-track tape recorder + tape effects bus",
+      "audio source into Moukey (Zach's submixer)",
+      "USB audio + USB MIDI device into AUM via micro-USB to USB-C cable",
+      "built-in mic for spontaneous sampling"
+    ],
+    role_tags: ["synth", "sampler", "sequencer", "audio-source", "recorder"],
+    refs: [
+      { label: "OP-1 original (TE)", url: "https://teenage.engineering/products/op-1/original" },
+      { label: "OP-1 guide", url: "https://teenage.engineering/guides/op-1/original" }
+    ]
+  },
+  {
+    id: "tenori-on",
+    name: "Yamaha TENORI-ON",
+    owner: "zach",
+    category: "visual matrix sequencer / synth",
+    usb_class: "n/a",
+    optional: true,
+    notes: "Per user intent: audio out only. MIDI in/out exists via mini-DIN breakout cable but not the planned use.",
+    ports: {
+      midi_other: "Mini-DIN socket with breakout to MIDI In + MIDI Out (DIN-5 via Y-cable)",
+      audio_out: "1/8 stereo headphone/line out (also internal 1W stereo speakers)"
+    },
+    roles: [
+      "audio source into Moukey (Zach's submixer)",
+      "standalone visual sequencer + synth",
+      "optional MIDI clock sync via DIN breakout if integrated"
+    ],
+    role_tags: ["sequencer", "synth", "audio-source"],
+    refs: [
+      { label: "TENORI-ON manual (Yamaha PDF)", url: "https://jp.yamaha.com/files/download/other_assets/4/314164/tnrw_tnro_en_om_a0.pdf" },
+      { label: "TENORI-ON quick guide", url: "https://jp.yamaha.com/files/download/other_assets/8/314158/tnrw_tnro_en_qg_a0.pdf" }
+    ]
+  },
+  {
+    id: "bastl-bestie",
+    name: "Bastl Bestie",
+    owner: "chris",
+    category: "portable 5-channel stereo mixer with distortion + feedback",
+    usb_class: "n/a",
+    optional: true,
+    notes: "Backup intermediary mixer for Chris. Channel 3 doubles as a feedback channel when no input is plugged.",
+    ports: {
+      audio_in: "Ch1 + Ch5 flexible (mono x2, mono split, or stereo TRS); Ch2/Ch3/Ch4 stereo TRS",
+      audio_out: "Stereo line out (1/8 TRS) + dedicated stereo headphone out (1/8 TRS) with pre/post mute",
+      power: "USB-C or AA batteries (90-200 mA)"
+    },
+    roles: [
+      "backup intermediary stereo mixer if the L6 is out of the chain",
+      "creative misuse: feedback loop on channel 3 for no-input / dub patches",
+      "master distortion/saturator on the submix routed through it",
+      "portable headphone mixer for solo monitoring"
+    ],
+    role_tags: ["mixer", "fx", "audio-destination"],
+    refs: [
+      { label: "Bastl Bestie (Bastl)", url: "https://bastl-instruments.com/instruments/bestie" },
+      { label: "Bestie shop", url: "https://shop.bastl-instruments.com/desktop/bestie.html" }
+    ]
+  }
+];
+
+// Attach quantity for shieldXL aggregate display (data is split per-player above)
+// Cards remain individual so owner color-coding works.
+
+// =====================================================================
+// Accessories
+// =====================================================================
+const accessories = [
+  {
+    id: "moukey",
+    name: "Moukey MAMX2 (6-channel line mixer)",
+    owner: "zach",
+    category: "compact sub-mixer",
+    usb_class: "n/a",
+    notes: "Zach's submixer. User reports 12V power; stock MAMX2 spec is 5V via USB. Confirm exact model / power input.",
+    ports: {
+      audio_in: "6x 1/4 TRS inputs, per-channel mono/stereo toggle",
+      audio_out: "1x 1/4 TRS line output",
+      power: "5V USB per stock spec; user says 12V (needs reconciliation)",
+      controls: "Per-channel LEVEL knobs, master OUTPUT knob"
+    },
+    roles: [
+      "Zach's submixer: aggregates OP-XY, OP-1, Tenori-on into one stereo line out",
+      "feeds Zach's shieldXL audio in",
+      "flexible per-channel mono/stereo handling"
+    ],
+    role_tags: ["mixer", "audio-destination"],
+    refs: [
+      { label: "Moukey MAMX2 (Amazon)", url: "https://www.amazon.com/Moukey-MK0149-RD-FR-Ultra-Low-Noise-6-Channel/dp/B08BBXK8CY" },
+      { label: "MAMX2 manual", url: "https://manuals.plus/asin/B088KFZTR6" }
+    ]
+  },
+  {
+    id: "usb-hub",
+    name: "Powered USB-C data hub (6 ports, 12V)",
+    owner: "chris",
+    category: "USB hub",
+    usb_class: "n/a",
+    optional: true,
+    notes: "Aggregates USB MIDI + USB audio devices into the iPad's single USB-C port. Critical for the AUM-as-central-hub topology.",
+    ports: {
+      upstream: "USB-C to iPad",
+      downstream: "6x USB-C downstream ports",
+      power: "12V wall power (external supply, not bus-powered)"
+    },
+    roles: [
+      "many-to-one USB aggregator into the iPad",
+      "breaks the one-device USB host limit shared by OXI MKII, OP-XY, RK-006, and shieldXL",
+      "supplies external power to bus-powered USB devices"
+    ],
+    role_tags: ["midi-host", "audio-source", "midi-router"]
+  },
+  {
+    id: "speakers",
+    name: "Stereo speaker system",
+    owner: "shared",
+    category: "monitors / playback",
+    usb_class: "n/a",
+    notes: "RCA stereo input. Will need a TRS-to-RCA adapter or cable from whichever mixer feeds it.",
+    ports: {
+      audio_in: "Stereo RCA L/R"
+    },
+    roles: [
+      "final audio destination after L6 main out or Bestie main out",
+      "room playback for jam session"
+    ],
+    role_tags: ["audio-destination"]
+  }
+];
+
+const cables = [
+  { type: "1/8 TRS to 1/8 TRS", qty: "many", notes: "Audio (stereo) and TRS MIDI share the connector. Watch for TRS Type-A vs Type-B on MIDI links." },
+  { type: "1/8 TRS to 1/4 TRS", qty: "many", notes: "Crucial for both submix chains: 1/8 stereo outs (M8, OP-XY, Move, S-1, OP-1, Tenori-on, Bestie) feeding 1/4 inputs (Moukey, L6, shieldXLs)." },
+  { type: "USB cables (various)", qty: "many", notes: "Unlimited supply. Connector mix (USB-A → USB-C, USB-C → USB-C, USB-C → micro-USB for OP-1, etc.) enumerated at patching time." },
+  { type: "DIN-to-TRS adapter (Type A)", qty: "1+ (OXI bundled)", notes: "For routing Launchkey 5-pin DIN Out via TRS MIDI plane through RK-006 IN_1. Also for Tenori-on's mini-DIN breakout if MIDI is wired." },
+  { type: "RCA stereo (or TRS-to-RCA adapter)", qty: "needed for speakers", notes: "Not yet confirmed in inventory. Required to feed the RCA-input speaker system." }
+];
+
+const openQuestions = [
+  "Moukey power discrepancy: user says 12V, MAMX2 stock spec is 5V via USB. Confirm exact model and power input.",
+  "Audio signal flow with shieldXL-as-master-bus: where do each player's shieldXL master outs physically land in the main mix? Into the L6 as a stereo channel, into the Bestie, or somewhere else?",
+  "Headphones physical source: shieldXL has no dedicated headphone jack (use left out). Is that the plan, or does each player route headphones from the L6 (Chris) and Moukey-or-another (Zach)?",
+  "Launchkey landing: directly into iPad/AUM (via powered hub, simplest), into RK-006 USB host, into Zach's shieldXL via Pi USB-A, or via DIN-5 into RK-006 IN_1?",
+  "USB audio routing: M8 (multichannel), OP-XY, Move, OP-1, and L6 can each send USB audio. Decide which ride USB into AUM via hub vs analog into submixers.",
+  "Role split between scripts on each shieldXL: looper as default, but secondary script utilities (fx, sequencer) when needed. How is the switch managed mid-jam?"
+];
+
+// =====================================================================
+// Port-row labels
+// =====================================================================
+const PORT_ROWS = [
+  { key: "midi_in_trs", label: "TRS MIDI In" },
+  { key: "midi_out_trs", label: "TRS MIDI Out" },
+  { key: "midi_out_din", label: "DIN MIDI Out" },
+  { key: "midi_other", label: "Other MIDI" },
+  { key: "midi_usb", label: "USB MIDI" },
+  { key: "bluetooth", label: "BLE MIDI" },
+  { key: "audio_in", label: "Audio In" },
+  { key: "audio_out", label: "Audio Out" },
+  { key: "usb_audio", label: "USB Audio" },
+  { key: "cv", label: "CV Out" },
+  { key: "gate", label: "Gate Out" },
+  { key: "sync", label: "Analog Sync" },
+  { key: "multi_out", label: "Multi-Out" },
+  { key: "clock", label: "Clock I/O" },
+  { key: "link", label: "Ableton Link / WiFi" },
+  { key: "pedal", label: "Pedal In" },
+  { key: "recorder", label: "Recorder" },
+  { key: "upstream", label: "USB upstream" },
+  { key: "downstream", label: "USB downstream" },
+  { key: "power", label: "Power" }
+];
+
+const ROLE_TAGS = [
+  { key: "sequencer", label: "Sequencer" },
+  { key: "synth", label: "Synth" },
+  { key: "sampler", label: "Sampler" },
+  { key: "looper", label: "Looper" },
+  { key: "controller", label: "Controller" },
+  { key: "midi-host", label: "MIDI Host" },
+  { key: "midi-router", label: "MIDI Router" },
+  { key: "clock-master", label: "Clock Master" },
+  { key: "cv-gate", label: "CV/Gate" },
+  { key: "mixer", label: "Mixer" },
+  { key: "audio-source", label: "Audio Source" },
+  { key: "audio-destination", label: "Audio Dest" },
+  { key: "fx", label: "FX" },
+  { key: "link", label: "Ableton Link" },
+  { key: "bluetooth", label: "Bluetooth" },
+  { key: "recorder", label: "Recorder" }
+];
+
+const OWNER_ORDER = { zach: 0, chris: 1, shared: 2, both: 3 };
+const OWNER_LABEL = { zach: "Zach", chris: "Chris", shared: "Shared", both: "Both" };
+
+const state = {
+  search: "",
+  category: "",
+  usb: "",
+  owner: "",
+  sort: "owner",
+  showOptional: true,
+  activeRoles: new Set()
+};
+
+function initCategoryFilter() {
+  const sel = document.getElementById("cat");
+  const allCats = [...new Set([...devices, ...accessories].map(d => d.category))].sort();
+  allCats.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    sel.appendChild(opt);
+  });
+}
+
+function initRolePills() {
+  const container = document.getElementById("role-filters");
+  ROLE_TAGS.forEach(tag => {
+    const pill = document.createElement("span");
+    pill.className = "pill";
+    pill.dataset.role = tag.key;
+    pill.textContent = tag.label;
+    pill.addEventListener("click", () => {
+      if (state.activeRoles.has(tag.key)) {
+        state.activeRoles.delete(tag.key);
+        pill.classList.remove("active");
+      } else {
+        state.activeRoles.add(tag.key);
+        pill.classList.add("active");
+      }
+      render();
+    });
+    container.appendChild(pill);
+  });
+}
+
+function initOpenQuestions() {
+  const ol = document.getElementById("open-questions");
+  openQuestions.forEach(q => {
+    const li = document.createElement("li");
+    li.textContent = q;
+    ol.appendChild(li);
+  });
+}
+
+function initCableRows() {
+  const tbody = document.getElementById("cable-rows");
+  tbody.innerHTML = cables.map(c => `
+    <tr>
+      <td>${escape(c.type)}</td>
+      <td class="qty-cell">${escape(c.qty)}</td>
+      <td class="notes-cell">${escape(c.notes)}</td>
+    </tr>
+  `).join("");
+}
+
+function applyFilters(items) {
+  let out = items.slice();
+  if (!state.showOptional) out = out.filter(d => !d.optional);
+  if (state.owner) out = out.filter(d => d.owner === state.owner || d.owner === "shared" && state.owner === "shared");
+  if (state.search) {
+    const q = state.search.toLowerCase();
+    out = out.filter(d => {
+      const haystack = [
+        d.name, d.category, d.notes || "", d.firmware || "", d.owner || "",
+        ...Object.values(d.ports || {}),
+        ...(d.roles || []),
+        ...(d.role_tags || [])
+      ].join(" ").toLowerCase();
+      return haystack.includes(q);
+    });
+  }
+  if (state.category) out = out.filter(d => d.category === state.category);
+  if (state.usb) out = out.filter(d => d.usb_class === state.usb);
+  if (state.activeRoles.size > 0) {
+    out = out.filter(d => [...state.activeRoles].every(r => (d.role_tags || []).includes(r)));
+  }
+  return out;
+}
+
+function sortItems(items) {
+  const out = items.slice();
+  switch (state.sort) {
+    case "name": out.sort((a,b) => a.name.localeCompare(b.name)); break;
+    case "name-desc": out.sort((a,b) => b.name.localeCompare(a.name)); break;
+    case "category": out.sort((a,b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)); break;
+    case "role-count": out.sort((a,b) => (b.roles?.length||0) - (a.roles?.length||0)); break;
+    case "owner": out.sort((a,b) =>
+      (OWNER_ORDER[a.owner] ?? 9) - (OWNER_ORDER[b.owner] ?? 9) || a.name.localeCompare(b.name)
+    ); break;
+  }
+  return out;
+}
+
+function escape(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function renderPortSummary(device) {
+  return PORT_ROWS.map(row => {
+    const has = device.ports && device.ports[row.key];
+    return `<div class="row ${has ? "has" : ""}"><span class="dot"></span><span>${row.label}</span></div>`;
+  }).join("");
+}
+
+function renderPortDetails(device) {
+  if (!device.ports) return "";
+  return PORT_ROWS.filter(r => device.ports[r.key]).map(r =>
+    `<div class="detail-block"><span class="label">${r.label}:</span> ${escape(device.ports[r.key])}</div>`
+  ).join("");
+}
+
+function renderCard(device) {
+  const usb = device.usb_class || "na";
+  const usbLabel =
+    usb === "n/a" ? "no USB" :
+    "USB " + usb;
+  const owner = device.owner || "shared";
+  const ownerLabel = OWNER_LABEL[owner] || owner;
+  const primaryCount = device.primary_roles || 0;
+  return `
+    <article class="card ${device.optional ? "optional" : ""}" data-owner="${owner}">
+      <div class="head">
+        <div>
+          <h3 class="name">
+            ${escape(device.name)}
+            ${device.quantity ? `<span class="qty">x${device.quantity}</span>` : ""}
+          </h3>
+          <div class="category">${escape(device.category)}</div>
+        </div>
+        <div class="badges">
+          <span class="badge owner-${owner}">${escape(ownerLabel)}</span>
+          ${device.optional ? `<span class="badge optional">Optional</span>` : ""}
+          <span class="badge ${usb.replace("/", "").replace(" ", "-")}">${usbLabel}</span>
+        </div>
+      </div>
+
+      ${device.notes ? `<div class="inline-note">${escape(device.notes)}</div>` : ""}
+      ${device.firmware ? `<div class="detail-block" style="margin: 0;"><span class="label">Firmware:</span> ${escape(device.firmware)}</div>` : ""}
+
+      <div>
+        <div class="section-title">Ports</div>
+        <div class="ports-summary">${renderPortSummary(device)}</div>
+      </div>
+
+      <div>
+        <div class="section-title">Roles in the jam</div>
+        <ul class="roles">
+          ${(device.roles||[]).map((r, i) => `<li class="${i < primaryCount ? "primary" : ""}">${escape(r)}</li>`).join("")}
+        </ul>
+      </div>
+
+      <details class="card-details">
+        <summary>Port details</summary>
+        ${renderPortDetails(device)}
+      </details>
+
+      ${(device.refs && device.refs.length) ? `
+        <div class="card-foot">
+          ${device.refs.map(r => `<a class="link-btn" href="${escape(r.url)}" target="_blank" rel="noopener">${escape(r.label)}</a>`).join("")}
+        </div>
+      ` : ""}
+    </article>
+  `;
+}
+
+function render() {
+  const filteredDev = sortItems(applyFilters(devices));
+  const filteredAcc = sortItems(applyFilters(accessories));
+  document.getElementById("grid").innerHTML = filteredDev.map(renderCard).join("");
+  document.getElementById("accessory-grid").innerHTML = filteredAcc.map(renderCard).join("");
+  const total = devices.length + accessories.length;
+  const shown = filteredDev.length + filteredAcc.length;
+  document.getElementById("stats").textContent = `${shown} of ${total} item${total === 1 ? "" : "s"}`;
+}
+
+document.getElementById("search").addEventListener("input", e => { state.search = e.target.value; render(); });
+document.getElementById("cat").addEventListener("change", e => { state.category = e.target.value; render(); });
+document.getElementById("usb").addEventListener("change", e => { state.usb = e.target.value; render(); });
+document.getElementById("owner").addEventListener("change", e => { state.owner = e.target.value; render(); });
+document.getElementById("sort").addEventListener("change", e => { state.sort = e.target.value; render(); });
+document.getElementById("show-optional").addEventListener("change", e => { state.showOptional = e.target.checked; render(); });
+
+initCategoryFilter();
+initRolePills();
+initOpenQuestions();
+initCableRows();
+render();
+</script>
+</body>
+</html>
